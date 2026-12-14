@@ -1091,6 +1091,79 @@
         avatarImg.classList.add('hidden');
         avatarSvg.classList.remove('hidden');
       }
+
+      const activeSelect = document.getElementById('active-series-select');
+      activeSelect.innerHTML = `<option value="ALL">📚 全部系列總覽</option>` +
+        appData.series.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
+      activeSelect.value = appData.activeSeriesId || 'ALL';
+    }
+
+    function getSeriesTitleById(seriesId) {
+      const found = appData.series.find(s => s.id === seriesId);
+      return found ? found.title : '跨卷 / 未指定系列';
+    }
+
+    function renderSeriesTab() {
+      const grid = document.getElementById('series-grid');
+      if (!grid) return;
+      const list = appData.activeSeriesId === 'ALL'
+        ? appData.series
+        : appData.series.filter(s => s.id === appData.activeSeriesId);
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full riso-card p-8 text-center text-slate-500 font-bold">目前沒有符合的小說系列，點擊右上角「＋ 新增小說集數」建立吧！</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(s => `
+        <div class="riso-card riso-card-hover p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#3388BB] text-white border border-slate-900">
+                ${escapeHtml(s.genre || '奇幻創作')}
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openSeriesModal('${s.id}')" class="p-1.5 rounded-lg border border-slate-900 bg-white hover:bg-slate-100 text-xs" title="編輯系列">✏️</button>
+                <button onclick="deleteSeries('${s.id}')" class="p-1.5 rounded-lg border border-slate-900 bg-white hover:bg-rose-100 text-xs" title="刪除系列">🗑️</button>
+              </div>
+            </div>
+            <h2 class="text-xl font-black font-serif-tc text-slate-900 mb-2">${escapeHtml(s.title)}</h2>
+            <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(s.summary || '尚未填寫故事大綱')}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.openSeriesModal = function(id = null) {
+      const modal = document.getElementById('series-modal');
+      if (id) {
+        const s = appData.series.find(item => item.id === id);
+        if (!s) return;
+        document.getElementById('series-modal-title').textContent = '編輯小說系列';
+        document.getElementById('series-id-input').value = s.id;
+        document.getElementById('series-title-input').value = s.title || '';
+        document.getElementById('series-genre-input').value = s.genre || '';
+        document.getElementById('series-summary-input').value = s.summary || '';
+      } else {
+        document.getElementById('series-modal-title').textContent = '新增小說系列';
+        document.getElementById('series-form').reset();
+        document.getElementById('series-id-input').value = '';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.deleteSeries = function(id) {
+      showConfirm('刪除小說系列', '確定要刪除這本小說系列嗎？', () => {
+        appData.series = appData.series.filter(s => s.id !== id);
+        if (appData.activeSeriesId === id) appData.activeSeriesId = 'ALL';
+        saveAppData();
+        renderHeaderAndSeriesSelector();
+        renderSeriesTab();
+        showToast('已刪除小說系列');
+      });
+    };
+
     // ==================== 2. 系列與角色關係圖渲染與互動（含卷數區塊與節點編輯） ====================
     const VOLUME_BLOCKS = [
       {
@@ -2004,6 +2077,30 @@
         const title = document.getElementById('series-title-input').value.trim();
         const genre = document.getElementById('series-genre-input').value.trim();
         const summary = document.getElementById('series-summary-input').value.trim();
+
+        if (!title) {
+          showToast('請輸入系列名稱', 'error');
+          return;
+        }
+
+        if (id) {
+          const target = appData.series.find(s => s.id === id);
+          if (target) Object.assign(target, { title, genre, summary });
+        } else {
+          appData.series.push({
+            id: 'ser_' + Date.now(),
+            title,
+            genre,
+            summary
+          });
+        }
+        saveAppData();
+        closeAllModals();
+        renderHeaderAndSeriesSelector();
+        renderSeriesTab();
+        showToast('已儲存小說系列');
+      });
+
       // 2. 關係圖按鈕、節點編輯與表單
       document.getElementById('open-node-modal-btn').addEventListener('click', () => openNodeModal());
 
