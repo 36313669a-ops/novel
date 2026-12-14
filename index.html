@@ -260,24 +260,26 @@
           <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#4A9B7F] border border-slate-900"></span>勢力 / 伏筆</span>
         </div>
 
-        <div id="selected-node-bar" class="flex items-center gap-2">
-          <span id="selected-node-label" class="text-xs font-bold text-slate-500">提示：點擊畫布上的節點可選取或刪除（支援 Delete 鍵）</span>
+        <div id="selected-node-bar" class="flex flex-wrap items-center gap-2">
+          <span id="selected-node-label" class="text-xs font-bold text-slate-500">提示：點擊節點可編輯、高亮或刪除（支援 Delete 鍵）</span>
+          <button id="edit-selected-node-btn" class="hidden riso-btn px-3 py-1 bg-[#E8A838] text-slate-900 text-xs">✏️ 編輯節點</button>
           <button id="delete-selected-node-btn" class="hidden riso-btn px-3 py-1 bg-[#E84A7F] text-white text-xs">🗑️ 刪除選取節點</button>
         </div>
       </div>
 
-      <!-- 互動畫布容器 -->
-      <div id="graph-wrapper" class="riso-card relative w-full h-[540px] overflow-hidden graph-canvas-bg select-none">
-        <div id="graph-stage" class="w-full h-full relative origin-top-left">
-          <svg id="graph-edges-svg" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
-          <div id="graph-nodes-layer" class="absolute inset-0 w-full h-full"></div>
+      <!-- 互動畫布容器（含卷數區塊分組與拖曳節點） -->
+      <div id="graph-wrapper" class="riso-card relative w-full h-[580px] overflow-auto graph-canvas-bg select-none">
+        <div id="graph-stage" class="w-[1160px] h-[720px] relative origin-top-left">
+          <div id="graph-zones-layer" class="absolute inset-0 w-full h-full pointer-events-none z-0"></div>
+          <svg id="graph-edges-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+          <div id="graph-nodes-layer" class="absolute inset-0 w-full h-full z-20"></div>
         </div>
         <!-- 縮放控制 -->
-        <div class="absolute bottom-3 right-3 flex items-center gap-1.5 bg-white/95 p-1.5 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_#1E293B]">
+        <div class="sticky bottom-3 float-right mr-3 flex items-center gap-1.5 bg-white/95 p-1.5 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_#1E293B] z-30">
           <button id="zoom-out-btn" class="px-2.5 py-1 font-black text-sm hover:bg-slate-100 rounded-lg">－</button>
           <span id="zoom-level-text" class="text-xs font-bold px-1.5">100%</span>
           <button id="zoom-in-btn" class="px-2.5 py-1 font-black text-sm hover:bg-slate-100 rounded-lg">＋</button>
-          <button id="zoom-reset-btn" class="px-2 py-1 text-xs font-bold hover:bg-slate-100 rounded-lg border-l border-slate-300">重設</button>
+          <button id="zoom-reset-btn" class="px-2.5 py-1 text-xs font-bold hover:bg-slate-100 rounded-lg border-l border-slate-300">重設</button>
         </div>
       </div>
     </section>
@@ -491,46 +493,63 @@
     </div>
   </div>
 
-  <!-- Modal 2: 新增關係圖節點 (下拉式選單選擇) -->
+  <!-- Modal 2: 新增 / 編輯關係圖節點 (支援下拉選單帶入與所屬卷數區塊) -->
   <div id="node-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
-    <div class="riso-card max-w-md w-full p-6 bg-[#FFFDF9]">
+    <div class="riso-card max-w-md w-full p-6 bg-[#FFFDF9] max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-xl font-black font-serif-tc">新增關係圖節點</h3>
+        <h3 id="node-modal-title" class="text-xl font-black font-serif-tc">新增關係圖節點</h3>
         <button class="close-modal-btn text-slate-500 hover:text-slate-900 font-black text-xl">✕</button>
       </div>
       <form id="node-form" class="space-y-4">
+        <input type="hidden" id="node-edit-id-input" />
+
         <div>
           <label class="block text-xs font-black mb-1">1. 選擇節點類別</label>
           <select id="node-type-select" class="riso-input w-full text-sm font-bold">
-            <option value="character">👤 登場角色（從人物小傳選取）</option>
-            <option value="series">📚 小說系列（從系列列表選取）</option>
-            <option value="event">⏳ 時間線事件（從時間線選取）</option>
+            <option value="character">👤 登場角色</option>
+            <option value="event">⏳ 劇情 / 時間線事件</option>
+            <option value="series">📚 小說系列</option>
             <option value="faction">✨ 自訂勢力 / 關鍵伏筆</option>
           </select>
         </div>
 
-        <!-- 下拉選單區 (用於角色、系列、時間線事件) -->
-        <div id="node-preset-wrapper">
-          <label class="block text-xs font-black mb-1">2. 從已建立資料中選擇項目 *</label>
-          <select id="node-preset-select" class="riso-input w-full text-sm font-bold"></select>
-          <p id="node-preset-hint" class="text-[11px] text-slate-500 mt-1">選取後將自動帶入名稱與所屬標記。</p>
+        <div>
+          <label class="block text-xs font-black mb-1">2. 所屬卷數區塊（畫布分區容器）</label>
+          <select id="node-volume-select" class="riso-input w-full text-sm font-bold">
+            <option value="ser_1">📖 第一卷區塊（《天界就業輔導1》）</option>
+            <option value="ser_2">📖 第二卷區塊（《天界就業輔導2》）</option>
+            <option value="SHARED">🌐 跨卷共用區塊（第一＆二卷皆登場/關聯）</option>
+          </select>
         </div>
 
-        <!-- 自訂文字區 (僅用於勢力/伏筆或無資料時) -->
-        <div id="node-custom-wrapper" class="hidden space-y-3">
+        <!-- 下拉選單快速帶入區 (新增或切換預設資料時使用) -->
+        <div id="node-preset-wrapper">
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-black">3. 從已建立資料快速帶入（選填）</label>
+            <button type="button" id="apply-node-preset-btn" class="text-[11px] font-black text-[#3388BB] hover:underline">套用選取項目</button>
+          </div>
+          <select id="node-preset-select" class="riso-input w-full text-sm font-bold"></select>
+        </div>
+
+        <!-- 節點名稱、副標與劇情備註（新增與編輯皆可自由修改） -->
+        <div class="space-y-3 pt-1 border-t border-dashed border-slate-300">
           <div>
-            <label class="block text-xs font-black mb-1">2. 輸入勢力或伏筆名稱 *</label>
-            <input id="node-custom-label-input" type="text" placeholder="例如：祈願堂網站、乾枯紅線、黑炭鳥貼紙" class="riso-input w-full text-sm" />
+            <label class="block text-xs font-black mb-1">節點顯示名稱 *</label>
+            <input id="node-label-input" type="text" required placeholder="例如：林宇澤、祈願堂業潮危機、乾枯紅線" class="riso-input w-full text-sm font-bold" />
           </div>
           <div>
-            <label class="block text-xs font-black mb-1">補充副標（選填）</label>
-            <input id="node-custom-sub-input" type="text" placeholder="例如：跨卷核心伏筆" class="riso-input w-full text-sm" />
+            <label class="block text-xs font-black mb-1">簡短副標 / 身分</label>
+            <input id="node-sub-input" type="text" placeholder="例如：第一號試用講師 / 第二卷關鍵轉折" class="riso-input w-full text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-black mb-1">劇情節點備註 / 關聯說明</label>
+            <textarea id="node-note-input" rows="2" placeholder="記錄此劇情節點或角色在該卷的關鍵作用與伏筆..." class="riso-input w-full text-sm"></textarea>
           </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" class="close-modal-btn riso-btn px-4 py-2 bg-white text-sm">取消</button>
-          <button type="submit" class="riso-btn px-5 py-2 bg-[#3388BB] text-white text-sm">加入畫布</button>
+          <button type="submit" id="node-submit-btn" class="riso-btn px-5 py-2 bg-[#3388BB] text-white text-sm">加入畫布</button>
         </div>
       </form>
     </div>
@@ -947,26 +966,30 @@
         ],
         graph: {
           nodes: [
-            { id: 'n_ser1', type: 'series', label: '《天界就業輔導1》', sub: '祈願堂與業潮篇', x: 160, y: 90 },
-            { id: 'n_ser2', type: 'series', label: '《天界就業輔導2》', sub: '月老與乾枯紅線篇', x: 560, y: 90 },
-            { id: 'n_yuze', type: 'character', label: '林宇澤', sub: '第一號試用講師', x: 140, y: 250 },
-            { id: 'n_yinheng', type: 'character', label: '殷蘅', sub: '百年少年鬼差', x: 350, y: 220 },
-            { id: 'n_xuanzhi', type: 'character', label: '陳軒止', sub: '第二號試用講師', x: 580, y: 250 },
-            { id: 'n_guandi', type: 'character', label: '關聖帝君', sub: '輔導計畫發起神明', x: 350, y: 80 },
-            { id: 'n_shen', type: 'character', label: '沈宥謙', sub: '地府系統工程師', x: 350, y: 380 },
-            { id: 'n_yuen', type: 'character', label: '林語恩', sub: '祈願堂網站架設者', x: 110, y: 410 },
-            { id: 'n_yihan', type: 'character', label: '蘇怡涵', sub: '跨卷人間委託人', x: 240, y: 460 },
-            { id: 'n_nezha', type: 'character', label: '三太子', sub: '贈送蓮花力挺', x: 610, y: 410 }
+            { id: 'n_ser1', type: 'series', volumeId: 'ser_1', label: '《天界就業輔導1》', sub: '祈願堂與業潮篇', note: '林宇澤成為第一號試用講師，化解林語恩與蘇怡涵的祈願堂危機。', x: 50, y: 80 },
+            { id: 'n_yuze', type: 'character', volumeId: 'SHARED', label: '林宇澤', sub: '第一號試用講師', note: '中文系畢業，跨卷核心角色，負責輔導神明與鬼魂重拾定位。', x: 420, y: 120 },
+            { id: 'n_yinheng', type: 'character', volumeId: 'SHARED', label: '殷蘅', sub: '百年少年鬼差', note: '1919年生、1936年病逝的茶商末子，跨卷陪伴宇澤與軒止。', x: 590, y: 120 },
+            { id: 'n_ev1', type: 'event', volumeId: 'ser_1', label: '關帝廟面試簽約', sub: '第一卷 序章～第2章', note: '宇澤跳樓後被殷蘅帶至關帝廟，獲關聖帝君聘為試用講師。', x: 50, y: 200 },
+            { id: 'n_ev2', type: 'event', volumeId: 'ser_1', label: '祈願堂業潮危機', sub: '第一卷 第5～8章', note: '語恩架設的祈願堂網頁聚集業念，宇澤與殷蘅聯手救援。', x: 215, y: 200 },
+            { id: 'n_yuen', type: 'character', volumeId: 'ser_1', label: '林語恩', sub: '祈願堂網站架設者', note: '宇澤的妹妹，因思念與職場壓力捲入業潮。', x: 50, y: 340 },
+            { id: 'n_yihan', type: 'character', volumeId: 'SHARED', label: '蘇怡涵', sub: '跨卷人間委託人', note: '第一卷歷經祈願堂事件，第二卷紅線受業干擾。', x: 760, y: 120 },
+            { id: 'n_ser2', type: 'series', volumeId: 'ser_2', label: '《天界就業輔導2》', sub: '月老與乾枯紅線篇', note: '陳軒止成為第二號試用講師，輔導月老並修復乾枯紅線。', x: 50, y: 500 },
+            { id: 'n_xuanzhi', type: 'character', volumeId: 'ser_2', label: '陳軒止', sub: '第二號試用講師', note: '1996年生，生前常讀《如何獲得幸福》，首位輔導對象為月老。', x: 215, y: 500 },
+            { id: 'n_ev3', type: 'event', volumeId: 'ser_2', label: '給月老的職涯課', sub: '第二卷 第1～3章', note: '三太子認同陳軒止的激進教學論點，當場贈送一盆蓮花。', x: 50, y: 615 },
+            { id: 'n_ev4', type: 'event', volumeId: 'ser_2', label: '供品誤燒紅線乾枯', sub: '第二卷 第6～9章', note: '供品誤燒引發紅線乾枯，兩代講師聯手化解危機。', x: 215, y: 615 },
+            { id: 'n_nezha', type: 'character', volumeId: 'ser_2', label: '三太子', sub: '贈送蓮花力挺', note: '大力支持陳軒止的輔導風格。', x: 380, y: 500 }
           ],
           edges: [
-            { id: 'e_1', from: 'n_guandi', to: 'n_yuze', label: '聘為第一號講師' },
-            { id: 'e_2', from: 'n_guandi', to: 'n_xuanzhi', label: '聘為第二號講師' },
+            { id: 'e_1', from: 'n_ser1', to: 'n_ev1', label: '卷初事件' },
+            { id: 'e_2', from: 'n_ev1', to: 'n_yuze', label: '聘為講師' },
             { id: 'e_3', from: 'n_yuze', to: 'n_yinheng', label: '陰陽搭檔' },
-            { id: 'e_4', from: 'n_yuze', to: 'n_xuanzhi', label: '前後輩講師聯手' },
-            { id: 'e_5', from: 'n_yuze', to: 'n_yuen', label: '親兄妹牽掛' },
-            { id: 'e_6', from: 'n_yuen', to: 'n_yihan', label: '加班戰友' },
-            { id: 'e_7', from: 'n_shen', to: 'n_yinheng', label: '地府技術支援' },
-            { id: 'e_8', from: 'n_nezha', to: 'n_xuanzhi', label: '認同論點送蓮花' }
+            { id: 'e_4', from: 'n_ev2', to: 'n_yuen', label: '救援妹妹' },
+            { id: 'e_5', from: 'n_yuen', to: 'n_yihan', label: '加班戰友' },
+            { id: 'e_6', from: 'n_ser2', to: 'n_xuanzhi', label: '新任講師' },
+            { id: 'e_7', from: 'n_xuanzhi', to: 'n_ev3', label: '輔導月老' },
+            { id: 'e_8', from: 'n_ev3', to: 'n_nezha', label: '贈蓮花力挺' },
+            { id: 'e_9', from: 'n_ev4', to: 'n_yihan', label: '紅線危機' },
+            { id: 'e_10', from: 'n_yuze', to: 'n_xuanzhi', label: '跨卷聯手' }
           ]
         }
       };
@@ -1068,157 +1091,100 @@
         avatarImg.classList.add('hidden');
         avatarSvg.classList.remove('hidden');
       }
-
-      const select = document.getElementById('active-series-select');
-      const currentVal = appData.activeSeriesId || 'ALL';
-      select.innerHTML = `<option value="ALL">📚 全部系列總覽 (${appData.series.length} 卷)</option>`;
-      appData.series.forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s.id;
-        opt.textContent = s.title;
-        select.appendChild(opt);
-      });
-      select.value = appData.series.some(s => s.id === currentVal) ? currentVal : 'ALL';
-    }
-
-    function getSeriesTitleById(id) {
-      if (!id || id === 'ALL') return '全系列通用';
-      const found = appData.series.find(s => s.id === id);
-      return found ? found.title : '未分類系列';
-    }
-
-    // ==================== 1. 小說系列管理渲染 ====================
-    function renderSeriesTab() {
-      const grid = document.getElementById('series-grid');
-      if (appData.series.length === 0) {
-        grid.innerHTML = `<div class="col-span-full riso-card p-8 text-center text-slate-500 font-bold">尚未建立任何小說系列，點擊右上角「＋ 新增小說集數」開始建立吧！</div>`;
-        return;
+    // ==================== 2. 系列與角色關係圖渲染與互動（含卷數區塊與節點編輯） ====================
+    const VOLUME_BLOCKS = [
+      {
+        id: 'ser_1',
+        title: '📖 第一卷區塊｜《天界就業輔導1》',
+        subtitle: '祈願堂與業潮篇',
+        x: 24,
+        y: 24,
+        w: 360,
+        h: 430,
+        borderColor: '#3388BB',
+        bgTint: 'rgba(51, 136, 187, 0.06)',
+        badgeBg: 'bg-[#3388BB] text-white'
+      },
+      {
+        id: 'SHARED',
+        title: '🌐 跨卷共用區塊｜第一＆第二卷',
+        subtitle: '跨卷登場角色與共通羈絆',
+        x: 404,
+        y: 24,
+        w: 540,
+        h: 225,
+        borderColor: '#7C5295',
+        bgTint: 'rgba(124, 82, 149, 0.06)',
+        badgeBg: 'bg-[#7C5295] text-white'
+      },
+      {
+        id: 'ser_2',
+        title: '📖 第二卷區塊｜《天界就業輔導2》',
+        subtitle: '月老與乾枯紅線篇',
+        x: 24,
+        y: 472,
+        w: 540,
+        h: 225,
+        borderColor: '#E84A7F',
+        bgTint: 'rgba(232, 74, 127, 0.06)',
+        badgeBg: 'bg-[#E84A7F] text-white'
       }
+    ];
 
-      grid.innerHTML = appData.series.map((s, idx) => {
-        const badgeColors = ['bg-[#3388BB] text-white', 'bg-[#E84A7F] text-white', 'bg-[#E8A838] text-slate-900', 'bg-[#4A9B7F] text-white'];
-        const badgeClass = badgeColors[idx % badgeColors.length];
-        const isActive = appData.activeSeriesId === s.id;
+    function renderGraphZonesOnly() {
+      const zonesLayer = document.getElementById('graph-zones-layer');
+      if (!zonesLayer) return;
 
-        const charCount = appData.characters.filter(c => c.seriesId === s.id).length;
-        const eventCount = appData.timeline.filter(t => t.seriesId === s.id).length;
-
+      zonesLayer.innerHTML = VOLUME_BLOCKS.map(z => {
+        const count = appData.graph.nodes.filter(n => (n.volumeId || 'SHARED') === z.id).length;
         return `
-          <div class="riso-card riso-card-hover p-5 flex flex-col justify-between ${isActive ? 'ring-4 ring-[#E8A838]' : ''}">
-            <div>
-              <div class="flex items-start justify-between gap-2 mb-3">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-black border border-slate-900 ${badgeClass}">
-                  ${escapeHtml(s.genre || '原創小說')}
-                </span>
-                <div class="flex items-center gap-1.5">
-                  <button onclick="focusSeries('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-900 ${isActive ? 'bg-[#E8A838] text-slate-900' : 'bg-[#FAF7F0] hover:bg-slate-200'}">
-                    ${isActive ? '★ 目前檢視中' : '切換檢視'}
-                  </button>
-                  <button onclick="openSeriesModal('${s.id}')" class="p-1.5 rounded-lg border border-slate-900 bg-white hover:bg-slate-100 text-xs" title="編輯">✏️</button>
-                  <button onclick="deleteSeries('${s.id}')" class="p-1.5 rounded-lg border border-slate-900 bg-white hover:bg-rose-100 text-xs" title="刪除">🗑️</button>
-                </div>
-              </div>
-              <h2 class="text-xl font-black font-serif-tc text-slate-900 mb-2">${escapeHtml(s.title)}</h2>
-              <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(s.summary || '尚無大綱描述')}</p>
+          <div
+            style="left:${z.x}px; top:${z.y}px; width:${z.w}px; height:${z.h}px; border-color:${z.borderColor}; background-color:${z.bgTint};"
+            class="absolute rounded-2xl border-2 border-dashed p-3 flex flex-col justify-between"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg text-xs font-black border border-slate-900 shadow-[2px_2px_0px_#1E293B] ${z.badgeBg}">
+                ${escapeHtml(z.title)}
+              </span>
+              <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-white/90 border border-slate-900 text-slate-800">
+                ${count} 個節點
+              </span>
             </div>
-
-            <div class="mt-5 pt-3 border-t-2 border-dashed border-slate-200 flex items-center justify-between text-xs font-bold text-slate-500">
-              <span>主要登場人物：${charCount} 位</span>
-              <span>關鍵事件：${eventCount} 則</span>
+            <div class="text-[11px] font-bold text-slate-500 flex items-center justify-between">
+              <span>${escapeHtml(z.subtitle)}</span>
+              <span>可跨區拖曳與連線</span>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    window.focusSeries = function(id) {
-      appData.activeSeriesId = id;
-      saveAppData();
-      renderHeaderAndSeriesSelector();
-      renderAllTabs();
-      showToast(`已切換檢視：${getSeriesTitleById(id)}`);
-    };
-
-    window.openSeriesModal = function(id = null) {
-      const modal = document.getElementById('series-modal');
-      const titleEl = document.getElementById('series-modal-title');
-      if (id) {
-        const s = appData.series.find(item => item.id === id);
-        if (!s) return;
-        titleEl.textContent = '編輯小說系列';
-        document.getElementById('series-id-input').value = s.id;
-        document.getElementById('series-title-input').value = s.title;
-        document.getElementById('series-genre-input').value = s.genre || '';
-        document.getElementById('series-summary-input').value = s.summary || '';
-      } else {
-        titleEl.textContent = '新增小說系列';
-        document.getElementById('series-form').reset();
-        document.getElementById('series-id-input').value = '';
-      }
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    };
-
-    window.deleteSeries = function(id) {
-      showConfirm('刪除小說系列', '確定要刪除此小說集數嗎？（已建立的角色與時間事件仍會保留）', () => {
-        appData.series = appData.series.filter(s => s.id !== id);
-        if (appData.activeSeriesId === id) appData.activeSeriesId = 'ALL';
-        saveAppData();
-        renderHeaderAndSeriesSelector();
-        renderAllTabs();
-        showToast('已刪除小說系列');
-      });
-    };
-
-    // ==================== 2. 系列與角色關係圖渲染與互動 ====================
     function renderGraphTab() {
+      renderGraphZonesOnly();
       const nodesLayer = document.getElementById('graph-nodes-layer');
       const svgLayer = document.getElementById('graph-edges-svg');
       const stage = document.getElementById('graph-stage');
       stage.style.transform = `scale(${graphZoom})`;
       document.getElementById('zoom-level-text').textContent = `${Math.round(graphZoom * 100)}%`;
 
-      // 更新選取狀態列
+      // 更新選取狀態與編輯/刪除按鈕
+      const editBtn = document.getElementById('edit-selected-node-btn');
       const delBtn = document.getElementById('delete-selected-node-btn');
       const selLabel = document.getElementById('selected-node-label');
       const selectedNode = appData.graph.nodes.find(n => n.id === selectedNodeId);
       if (selectedNode) {
+        editBtn.classList.remove('hidden');
         delBtn.classList.remove('hidden');
-        selLabel.innerHTML = `已選取節點：<span class="text-[#E84A7F] font-black">${escapeHtml(selectedNode.label)}</span>`;
+        selLabel.innerHTML = `已選取節點：<span class="text-[#E84A7F] font-black">${escapeHtml(selectedNode.label)}</span>${selectedNode.note ? `<span class="text-slate-600 ml-1">（${escapeHtml(selectedNode.note)}）</span>` : ''}`;
       } else {
         selectedNodeId = null;
+        editBtn.classList.add('hidden');
         delBtn.classList.add('hidden');
-        selLabel.textContent = '提示：點擊畫布上的節點可選取或刪除（支援 Delete 鍵）';
+        selLabel.textContent = '提示：點擊節點可編輯、高亮或刪除（支援 Delete 鍵）';
       }
 
       // 繪製連線 (SVG)
-      let svgHtml = `
-        <defs>
-          <marker id="riso-arrow" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E293B" />
-          </marker>
-        </defs>
-      `;
-
-      appData.graph.edges.forEach(edge => {
-        const fromNode = appData.graph.nodes.find(n => n.id === edge.from);
-        const toNode = appData.graph.nodes.find(n => n.id === edge.to);
-        if (!fromNode || !toNode) return;
-
-        const x1 = fromNode.x + 75;
-        const y1 = fromNode.y + 32;
-        const x2 = toNode.x + 75;
-        const y2 = toNode.y + 32;
-        const mx = (x1 + x2) / 2;
-        const my = (y1 + y2) / 2;
-
-        svgHtml += `
-          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1E293B" stroke-width="2.2" stroke-dasharray="5,3" marker-end="url(#riso-arrow)" />
-          <rect x="${mx - 42}" y="${my - 11}" width="84" height="22" rx="6" fill="#FFFDF9" stroke="#1E293B" stroke-width="1.5" />
-          <text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#1E293B">${escapeHtml(edge.label)}</text>
-        `;
-      });
-      svgLayer.innerHTML = svgHtml;
+      renderGraphEdgesOnly();
 
       // 繪製節點卡片
       const typeStyles = {
@@ -1235,9 +1201,15 @@
           <div
             data-node-id="${node.id}"
             style="left: ${node.x}px; top: ${node.y}px;"
-            class="graph-node-item absolute w-[150px] p-2.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_#1E293B] cursor-grab active:cursor-grabbing transition-shadow ${st.bg} ${isSelected ? 'node-selected z-20' : 'z-10'}"
+            title="${escapeHtml(node.note || node.label)}"
+            class="graph-node-item absolute w-[150px] p-2.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_#1E293B] cursor-grab active:cursor-grabbing transition-shadow ${st.bg} ${isSelected ? 'node-selected z-30' : 'z-20'}"
           >
-            ${isSelected ? `<button type="button" onclick="event.stopPropagation(); deleteGraphNode('${node.id}')" class="absolute -top-3 -right-3 w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-black flex items-center justify-center border-2 border-white shadow" title="刪除此節點">✕</button>` : ''}
+            ${isSelected ? `
+              <div class="absolute -top-3 -right-3 flex items-center gap-1">
+                <button type="button" onclick="event.stopPropagation(); openNodeModal('${node.id}')" class="w-6 h-6 rounded-full bg-[#E8A838] text-slate-900 text-xs font-black flex items-center justify-center border-2 border-slate-900 shadow" title="編輯此節點">✏️</button>
+                <button type="button" onclick="event.stopPropagation(); deleteGraphNode('${node.id}')" class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-black flex items-center justify-center border-2 border-white shadow" title="刪除此節點">✕</button>
+              </div>
+            ` : ''}
             <div class="text-[10px] font-black uppercase opacity-85 mb-0.5">${st.tag}</div>
             <div class="font-black text-sm leading-tight truncate">${escapeHtml(node.label)}</div>
             ${node.sub ? `<div class="text-[11px] opacity-90 truncate mt-0.5">${escapeHtml(node.sub)}</div>` : ''}
@@ -1279,11 +1251,10 @@
             const dy = (curY - startY) / graphZoom;
             if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasMoved = true;
 
-            nodeObj.x = Math.max(10, Math.min(1100, Math.round(origX + dx)));
-            nodeObj.y = Math.max(10, Math.min(700, Math.round(origY + dy)));
+            nodeObj.x = Math.max(10, Math.min(990, Math.round(origX + dx)));
+            nodeObj.y = Math.max(10, Math.min(630, Math.round(origY + dy)));
             el.style.left = `${nodeObj.x}px`;
             el.style.top = `${nodeObj.y}px`;
-            // 即時重繪連線
             renderGraphEdgesOnly();
           };
 
@@ -1349,62 +1320,114 @@
       showToast(`已刪除節點「${target.label}」及其相關連線`);
     };
 
-    // 關係圖新增節點下拉選單連動
+    // 關係圖新增／編輯節點彈窗連動
     function populateNodePresetDropdown() {
       const type = document.getElementById('node-type-select').value;
       const presetWrapper = document.getElementById('node-preset-wrapper');
-      const customWrapper = document.getElementById('node-custom-wrapper');
       const presetSelect = document.getElementById('node-preset-select');
-      const hintEl = document.getElementById('node-preset-hint');
 
       if (type === 'faction') {
         presetWrapper.classList.add('hidden');
-        customWrapper.classList.remove('hidden');
         return;
       }
 
       presetWrapper.classList.remove('hidden');
-      customWrapper.classList.add('hidden');
       presetSelect.innerHTML = '';
 
       if (type === 'character') {
         if (appData.characters.length === 0) {
-          presetSelect.innerHTML = `<option value="">（尚未建立任何人物小傳，請先至人物小傳新增）</option>`;
+          presetSelect.innerHTML = `<option value="">（尚未建立任何人物小傳）</option>`;
         } else {
           appData.characters.forEach(c => {
             const opt = document.createElement('option');
-            opt.value = JSON.stringify({ label: c.name, sub: c.title || c.role });
+            opt.value = JSON.stringify({ label: c.name, sub: c.title || c.role, note: c.bio || '', volumeId: c.seriesId || 'SHARED' });
             opt.textContent = `${c.name}（${c.role}）`;
             presetSelect.appendChild(opt);
           });
         }
-        hintEl.textContent = '從「人物小傳與 TMI」清單直接挑選角色加入關係圖。';
-      } else if (type === 'series') {
-        if (appData.series.length === 0) {
-          presetSelect.innerHTML = `<option value="">（尚未建立任何小說系列）</option>`;
-        } else {
-          appData.series.forEach(s => {
-            const opt = document.createElement('option');
-            opt.value = JSON.stringify({ label: s.title, sub: s.genre || '小說系列' });
-            opt.textContent = s.title;
-            presetSelect.appendChild(opt);
-          });
-        }
-        hintEl.textContent = '從「小說系列管理」清單直接挑選集數加入關係圖。';
       } else if (type === 'event') {
         if (appData.timeline.length === 0) {
           presetSelect.innerHTML = `<option value="">（尚未建立任何時間線事件）</option>`;
         } else {
           appData.timeline.forEach(t => {
             const opt = document.createElement('option');
-            opt.value = JSON.stringify({ label: t.title, sub: t.date });
+            opt.value = JSON.stringify({ label: t.title, sub: t.date, note: t.desc || '', volumeId: t.seriesId || 'ser_1' });
             opt.textContent = `[${t.date}] ${t.title}`;
             presetSelect.appendChild(opt);
           });
         }
-        hintEl.textContent = '從「世界時間線」清單直接挑選關鍵事件加入關係圖。';
+      } else if (type === 'series') {
+        if (appData.series.length === 0) {
+          presetSelect.innerHTML = `<option value="">（尚未建立任何小說系列）</option>`;
+        } else {
+          appData.series.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = JSON.stringify({ label: s.title, sub: s.genre || '小說系列', note: s.summary || '', volumeId: s.id || 'SHARED' });
+            opt.textContent = s.title;
+            presetSelect.appendChild(opt);
+          });
+        }
       }
     }
+
+    function applySelectedNodePreset() {
+      const raw = document.getElementById('node-preset-select').value;
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        document.getElementById('node-label-input').value = parsed.label || '';
+        document.getElementById('node-sub-input').value = parsed.sub || '';
+        document.getElementById('node-note-input').value = parsed.note || '';
+        if (parsed.volumeId && ['ser_1', 'ser_2', 'SHARED'].includes(parsed.volumeId)) {
+          document.getElementById('node-volume-select').value = parsed.volumeId;
+        }
+        showToast('已帶入選取項目資料，可再自由微調');
+      } catch (e) {
+        // 忽略解析例外
+      }
+    }
+
+    function getDefaultCoordsForVolume(volumeId, indexOffset = 0) {
+      const zone = VOLUME_BLOCKS.find(z => z.id === volumeId) || VOLUME_BLOCKS[1];
+      const col = indexOffset % 2;
+      const row = Math.floor(indexOffset / 2) % 3;
+      return {
+        x: zone.x + 20 + col * 165,
+        y: zone.y + 46 + row * 95
+      };
+    }
+
+    window.openNodeModal = function(nodeId = null) {
+      const modal = document.getElementById('node-modal');
+      const titleEl = document.getElementById('node-modal-title');
+      const submitBtn = document.getElementById('node-submit-btn');
+
+      if (nodeId) {
+        const node = appData.graph.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        titleEl.textContent = '編輯關係圖 / 劇情節點';
+        submitBtn.textContent = '儲存變更';
+        document.getElementById('node-edit-id-input').value = node.id;
+        document.getElementById('node-type-select').value = node.type || 'event';
+        document.getElementById('node-volume-select').value = node.volumeId || 'SHARED';
+        document.getElementById('node-label-input').value = node.label || '';
+        document.getElementById('node-sub-input').value = node.sub || '';
+        document.getElementById('node-note-input').value = node.note || '';
+        populateNodePresetDropdown();
+      } else {
+        titleEl.textContent = '新增關係圖 / 劇情節點';
+        submitBtn.textContent = '加入畫布';
+        document.getElementById('node-form').reset();
+        document.getElementById('node-edit-id-input').value = '';
+        document.getElementById('node-volume-select').value =
+          appData.activeSeriesId && appData.activeSeriesId !== 'ALL' ? appData.activeSeriesId : 'ser_1';
+        populateNodePresetDropdown();
+        applySelectedNodePreset();
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
 
     // ==================== 3. 世界時間線渲染 (含跨集數角色勾選) ====================
     function renderTimelineTab() {
@@ -1981,76 +2004,76 @@
         const title = document.getElementById('series-title-input').value.trim();
         const genre = document.getElementById('series-genre-input').value.trim();
         const summary = document.getElementById('series-summary-input').value.trim();
+      // 2. 關係圖按鈕、節點編輯與表單
+      document.getElementById('open-node-modal-btn').addEventListener('click', () => openNodeModal());
 
-        if (id) {
-          const target = appData.series.find(s => s.id === id);
-          if (target) {
-            target.title = title;
-            target.genre = genre;
-            target.summary = summary;
-          }
-        } else {
-          appData.series.push({
-            id: 'ser_' + Date.now(),
-            title,
-            genre,
-            summary
-          });
-        }
-        saveAppData();
-        closeAllModals();
-        renderHeaderAndSeriesSelector();
-        renderAllTabs();
-        showToast('已儲存小說系列');
+      document.getElementById('edit-selected-node-btn').addEventListener('click', () => {
+        if (selectedNodeId) openNodeModal(selectedNodeId);
       });
 
-      // 2. 關係圖按鈕與表單
-      document.getElementById('open-node-modal-btn').addEventListener('click', () => {
+      document.getElementById('node-type-select').addEventListener('change', () => {
         populateNodePresetDropdown();
-        const modal = document.getElementById('node-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        if (!document.getElementById('node-edit-id-input').value) {
+          applySelectedNodePreset();
+        }
       });
 
-      document.getElementById('node-type-select').addEventListener('change', populateNodePresetDropdown);
+      document.getElementById('apply-node-preset-btn').addEventListener('click', applySelectedNodePreset);
 
       document.getElementById('node-form').addEventListener('submit', (e) => {
         e.preventDefault();
+        const editId = document.getElementById('node-edit-id-input').value;
         const type = document.getElementById('node-type-select').value;
-        let label = '';
-        let sub = '';
+        const volumeId = document.getElementById('node-volume-select').value;
+        const label = document.getElementById('node-label-input').value.trim();
+        const sub = document.getElementById('node-sub-input').value.trim();
+        const note = document.getElementById('node-note-input').value.trim();
 
-        if (type === 'faction') {
-          label = document.getElementById('node-custom-label-input').value.trim();
-          sub = document.getElementById('node-custom-sub-input').value.trim();
-          if (!label) {
-            showToast('請輸入勢力或伏筆名稱', 'error');
-            return;
-          }
-        } else {
-          const rawVal = document.getElementById('node-preset-select').value;
-          if (!rawVal) {
-            showToast('請先選擇一個有效項目', 'error');
-            return;
-          }
-          const parsed = JSON.parse(rawVal);
-          label = parsed.label;
-          sub = parsed.sub || '';
+        if (!label) {
+          showToast('請填寫節點顯示名稱', 'error');
+          return;
         }
 
-        const offset = (appData.graph.nodes.length % 6) * 28;
-        appData.graph.nodes.push({
-          id: 'node_' + Date.now(),
-          type,
-          label,
-          sub,
-          x: 180 + offset,
-          y: 140 + offset
-        });
-        saveAppData();
-        closeAllModals();
-        renderGraphTab();
-        showToast(`已加入節點「${label}」`);
+        if (editId) {
+          const target = appData.graph.nodes.find(n => n.id === editId);
+          if (target) {
+            const volumeChanged = target.volumeId !== volumeId;
+            target.type = type;
+            target.volumeId = volumeId;
+            target.label = label;
+            target.sub = sub;
+            target.note = note;
+            if (volumeChanged) {
+              const idxInZone = appData.graph.nodes.filter(n => n.volumeId === volumeId && n.id !== editId).length;
+              const pos = getDefaultCoordsForVolume(volumeId, idxInZone);
+              target.x = pos.x;
+              target.y = pos.y;
+            }
+          }
+          saveAppData();
+          closeAllModals();
+          renderGraphTab();
+          showToast(`已更新節點「${label}」`);
+        } else {
+          const idxInZone = appData.graph.nodes.filter(n => n.volumeId === volumeId).length;
+          const pos = getDefaultCoordsForVolume(volumeId, idxInZone);
+          const newId = 'node_' + Date.now();
+          appData.graph.nodes.push({
+            id: newId,
+            type,
+            volumeId,
+            label,
+            sub,
+            note,
+            x: pos.x,
+            y: pos.y
+          });
+          selectedNodeId = newId;
+          saveAppData();
+          closeAllModals();
+          renderGraphTab();
+          showToast(`已加入節點「${label}」`);
+        }
       });
 
       document.getElementById('open-edge-modal-btn').addEventListener('click', () => {
@@ -2108,7 +2131,7 @@
 
       // 點擊畫布空白處取消節點選取
       document.getElementById('graph-wrapper').addEventListener('mousedown', (e) => {
-        if (e.target.id === 'graph-wrapper' || e.target.id === 'graph-stage' || e.target.id === 'graph-nodes-layer') {
+        if (e.target.id === 'graph-wrapper' || e.target.id === 'graph-stage' || e.target.id === 'graph-nodes-layer' || e.target.id === 'graph-zones-layer') {
           if (selectedNodeId) {
             selectedNodeId = null;
             renderGraphTab();
