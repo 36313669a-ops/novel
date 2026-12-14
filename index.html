@@ -944,89 +944,404 @@
     let graphLastPointer = { x: 0, y: 0 };
 
     function loadState() {
-// ... existing code ... -->
-      if (tabName === 'graph') {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        const initial = createInitialState();
+        return {
+          ...initial,
+          ...parsed,
+          brand: { ...initial.brand, ...(parsed.brand || {}) },
+          graph: {
+            ...initial.graph,
+            ...(parsed.graph || {}),
+            nodes: Array.isArray(parsed.graph?.nodes) ? parsed.graph.nodes : initial.graph.nodes,
+            edges: Array.isArray(parsed.graph?.edges) ? parsed.graph.edges : initial.graph.edges
+          },
+          cover: { ...initial.cover, ...(parsed.cover || {}) }
+        };
+      } catch (err) {
+        console.error('載入儲存資料失敗，使用預設狀態：', err);
+        return createInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateStorageUsage();
+      } catch (err) {
+        console.error('儲存資料失敗：', err);
+        showToast('本機儲存空間可能已滿，建議匯出 JSON 備份');
+      }
+    }
+
+    function updateStorageUsage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || '';
+        const bytes = new Blob([raw]).size;
+        const kb = (bytes / 1024).toFixed(1);
+        const el = document.getElementById('storage-usage');
+        if (el) el.textContent = `${kb} KB`;
+      } catch (err) {
+        console.error('計算儲存用量失敗：', err);
+      }
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-message');
+      if (!banner || !textEl) return;
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2600);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!sidebar || !backdrop) return;
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      if (isClosed) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openGuideModal() {
+      openModal('guide-modal');
+    }
+
+    function renderBrandUI() {
+      const title = state.brand?.title || '烤地瓜個人使用';
+      const avatar = state.brand?.avatarUrl || createDefaultSweetPotatoSVG();
+
+      const titleInput = document.getElementById('brand-title-input');
+      const mobileTitle = document.getElementById('mobile-brand-title');
+      if (titleInput && titleInput.value !== title) titleInput.value = title;
+      if (mobileTitle) mobileTitle.textContent = title;
+      document.title = title;
+
+      const imgHtml = `<img src="${escapeHTML(avatar)}" alt="烤地瓜頭像" class="w-full h-full object-cover" />`;
+      const desktopBox = document.getElementById('desktop-brand-avatar');
+      const mobileBox = document.getElementById('mobile-brand-avatar');
+      if (desktopBox) desktopBox.innerHTML = imgHtml;
+      if (mobileBox) mobileBox.innerHTML = imgHtml;
+    }
+
+    function updateBrandTitle(val) {
+      state.brand.title = val.trim() || '烤地瓜個人使用';
+      saveState();
+      renderBrandUI();
+    }
+
+    function compressImageFile(file, maxWidth, maxHeight, quality, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => showToast('無法讀取圖片檔案');
+        img.src = e.target.result;
+      };
+      reader.onerror = () => showToast('讀取檔案時發生錯誤');
+      reader.readAsDataURL(file);
+    }
+
+    function handleBrandAvatarUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      compressImageFile(file, 256, 256, 0.85, (dataUrl) => {
+        state.brand.avatarUrl = dataUrl;
+        saveState();
+        renderBrandUI();
+        showToast('已更新頭像');
+      });
+      event.target.value = '';
+    }
+
+    function resetBrandAvatar() {
+      state.brand.avatarUrl = createDefaultSweetPotatoSVG();
+      saveState();
+      renderBrandUI();
+      showToast('已還原預設烤地瓜頭像');
+    }
+
+    function populateSeriesSelects() {
+      const filterSelect = document.getElementById('global-series-filter');
+      const badge = document.getElementById('active-series-badge');
+      const modalSelectIds = ['timeline-series', 'char-series', 'scene-series'];
+
+      if (filterSelect) {
+        const options = [
+          `<option value="ALL" ${state.selectedSeriesId === 'ALL' ? 'selected' : ''}>全部系列總覽（共 ${state.series.length} 部）</option>`,
+          ...state.series.map(
+            (s) => `<option value="${escapeHTML(s.id)}" ${state.selectedSeriesId === s.id ? 'selected' : ''}>${escapeHTML(s.title)}</option>`
+          )
+        ];
+        filterSelect.innerHTML = options.join('');
+      }
+
+      if (badge) {
+        if (state.selectedSeriesId === 'ALL') {
+          badge.textContent = '目前顯示：全系列跨書素材';
+        } else {
+          const found = state.series.find((s) => s.id === state.selectedSeriesId);
+          badge.textContent = found ? `目前聚焦：${found.title}` : '目前顯示：全系列跨書素材';
+        }
+      }
+
+      modalSelectIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const fallbackId = state.selectedSeriesId !== 'ALL' ? state.selectedSeriesId : (state.series[0]?.id || '');
+        el.innerHTML = state.series
+          .map((s) => `<option value="${escapeHTML(s.id)}" ${s.id === fallbackId ? 'selected' : ''}>${escapeHTML(s.title)}</option>`)
+          .join('');
+      });
+    }
+
+    function handleGlobalSeriesChange(val) {
+      state.selectedSeriesId = val || 'ALL';
+      saveState();
+      populateSeriesSelects();
+      renderCurrentTab();
+    }
+
+    function getFilteredBySeries(items) {
+      if (state.selectedSeriesId === 'ALL') return items;
+      return items.filter((item) => item.seriesId === state.selectedSeriesId);
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+
+      const tabs = ['series', 'graph', 'timeline', 'characters', 'scenes', 'cover'];
+      tabs.forEach((name) => {
+        const section = document.getElementById(`tab-${name}`);
+        const navBtn = document.getElementById(`nav-${name}`);
+        if (section) section.classList.toggle('hidden', name !== tabName);
+        if (navBtn) {
+          navBtn.className = `w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl font-black text-sm text-left transition ${
+            name === tabName ? 'riso-nav-active' : 'riso-nav-idle'
+          }`;
+        }
+      });
+
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (window.innerWidth < 1024 && sidebar && backdrop) {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      const tabName = state.activeTab;
+      if (tabName === 'series') {
+        renderSeries();
+      } else if (tabName === 'graph') {
         resizeGraphCanvas();
         drawGraph();
         renderEdgeList();
         updateSelectedNodeUI();
+      } else if (tabName === 'timeline') {
+        renderTimeline();
+      } else if (tabName === 'characters') {
+        renderCharacters();
+      } else if (tabName === 'scenes') {
+        renderScenes();
       } else if (tabName === 'cover') {
-// ... existing code ... -->
-    function initGraphEvents() {
+        syncCoverInputs();
+        generateCoverPrompt();
+        renderCoverCanvas();
+      }
+    }
+
+    function renderSeries() {
+      const grid = document.getElementById('series-grid');
+      if (!grid) return;
+      if (!state.series.length) {
+        grid.innerHTML = `<div class="riso-card rounded-2xl p-6 col-span-full text-center text-sm font-bold">尚未建立任何小說系列，點擊右上角「新增小說系列」開始整理。</div>`;
+        return;
+      }
+
+      grid.innerHTML = state.series
+        .map((s) => {
+          const tCount = state.timeline.filter((x) => x.seriesId === s.id).length;
+          const cCount = state.characters.filter((x) => x.seriesId === s.id).length;
+          const scCount = state.scenes.filter((x) => x.seriesId === s.id).length;
+          return `
+            <article class="riso-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md bg-[#E8A838] border border-[#1E293B] text-xs font-black">${escapeHTML(s.genre || '未分類')}</span>
+                  <button onclick="focusSeries('${escapeHTML(s.id)}')" class="text-xs font-black text-[#3388BB] hover:text-[#E84A7F] underline">聚焦此系列</button>
+                </div>
+                <h3 class="text-lg font-black text-[#1E293B]">${escapeHTML(s.title)}</h3>
+                <p class="text-sm text-[#1E293B]/80 font-medium leading-relaxed">${escapeHTML(s.summary || '尚無簡介')}</p>
+              </div>
+              <div class="space-y-3 pt-3 border-t-2 border-[#1E293B]/15">
+                <div class="flex flex-wrap gap-2 text-xs font-bold">
+                  <span class="px-2 py-1 rounded-lg bg-[#FAF7F0] border border-[#1E293B]">時間線 ${tCount}</span>
+                  <span class="px-2 py-1 rounded-lg bg-[#FAF7F0] border border-[#1E293B]">角色 ${cCount}</span>
+                  <span class="px-2 py-1 rounded-lg bg-[#FAF7F0] border border-[#1E293B]">場景 ${scCount}</span>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button onclick="openSeriesModal('${escapeHTML(s.id)}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#E8A838] border-2 border-[#1E293B] text-xs font-black transition">編輯</button>
+                  <button onclick="deleteSeries('${escapeHTML(s.id)}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#E84A7F] hover:text-white border-2 border-[#1E293B] text-xs font-black transition">刪除</button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function focusSeries(id) {
+      state.selectedSeriesId = id;
+      saveState();
+      populateSeriesSelects();
+      renderCurrentTab();
+      showToast('已切換至該小說系列');
+    }
+
+    function openSeriesModal(id = '') {
+      document.getElementById('series-id').value = id;
+      if (id) {
+        const s = state.series.find((x) => x.id === id);
+        if (!s) return;
+        document.getElementById('series-modal-title').textContent = '編輯小說系列';
+        document.getElementById('series-title').value = s.title;
+        document.getElementById('series-genre').value = s.genre || '';
+        document.getElementById('series-summary').value = s.summary || '';
+      } else {
+        document.getElementById('series-modal-title').textContent = '新增小說系列';
+        document.getElementById('series-title').value = '';
+        document.getElementById('series-genre').value = '';
+        document.getElementById('series-summary').value = '';
+      }
+      openModal('series-modal');
+    }
+
+    function saveSeries() {
+      const id = document.getElementById('series-id').value;
+      const title = document.getElementById('series-title').value.trim();
+      const genre = document.getElementById('series-genre').value.trim();
+      const summary = document.getElementById('series-summary').value.trim();
+      if (!title) return showToast('請輸入系列或作品名稱');
+
+      if (id) {
+        const idx = state.series.findIndex((x) => x.id === id);
+        if (idx !== -1) {
+          state.series[idx] = { ...state.series[idx], title, genre, summary };
+        }
+        showToast('已更新小說系列');
+      } else {
+        const newId = 's_' + Date.now();
+        state.series.push({ id: newId, title, genre, summary });
+        state.graph.nodes.push({
+          id: 'n_' + Date.now(),
+          label: title,
+          type: 'series',
+          x: 240 + (state.graph.nodes.length * 45) % 320,
+          y: 160 + (state.graph.nodes.length * 55) % 200
+        });
+        showToast('已新增小說系列並加入關係圖');
+      }
+
+      saveState();
+      populateSeriesSelects();
+      renderSeries();
+      closeModal('series-modal');
+    }
+
+    function deleteSeries(id) {
+      state.series = state.series.filter((x) => x.id !== id);
+      if (state.selectedSeriesId === id) state.selectedSeriesId = 'ALL';
+      saveState();
+      populateSeriesSelects();
+      renderSeries();
+      showToast('已移除該小說系列');
+    }
+
+    function resizeGraphCanvas() {
       const canvas = document.getElementById('graph-canvas');
-      if (!canvas) return;
+      const wrapper = document.getElementById('graph-canvas-wrapper');
+      if (!canvas || !wrapper) return;
+      canvas.width = wrapper.clientWidth;
+      canvas.height = wrapper.clientHeight;
+    }
 
-      canvas.addEventListener('pointerdown', (e) => {
-        const pt = screenToWorld(e.clientX, e.clientY);
-        const hit = [...state.graph.nodes].reverse().find((n) => Math.hypot(pt.x - n.x, pt.y - n.y) <= 36);
-        if (hit) {
-          selectedGraphNodeId = hit.id;
-          graphDraggingNodeId = hit.id;
-          canvas.setPointerCapture(e.pointerId);
-          updateSelectedNodeUI();
-          drawGraph();
-        } else {
-          selectedGraphNodeId = null;
-          graphPanning = true;
-          graphLastPointer = { x: e.clientX, y: e.clientY };
-          canvas.setPointerCapture(e.pointerId);
-          updateSelectedNodeUI();
-          drawGraph();
-        }
-      });
+    function screenToWorld(clientX, clientY) {
+      const canvas = document.getElementById('graph-canvas');
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - state.graph.panX) / state.graph.zoom,
+        y: (clientY - rect.top - state.graph.panY) / state.graph.zoom
+      };
+    }
 
-      canvas.addEventListener('pointermove', (e) => {
-        if (graphDraggingNodeId) {
-          const pt = screenToWorld(e.clientX, e.clientY);
-          const node = state.graph.nodes.find((n) => n.id === graphDraggingNodeId);
-          if (node) {
-            node.x = pt.x;
-            node.y = pt.y;
-            drawGraph();
-            updateFloatingDeleteButtonPosition();
-          }
-        } else if (graphPanning) {
-          state.graph.panX += e.clientX - graphLastPointer.x;
-          state.graph.panY += e.clientY - graphLastPointer.y;
-          graphLastPointer = { x: e.clientX, y: e.clientY };
-          drawGraph();
-          updateFloatingDeleteButtonPosition();
-        }
-      });
+    function zoomGraph(delta) {
+      const next = Math.min(2.2, Math.max(0.45, Number((state.graph.zoom + delta).toFixed(2))));
+      state.graph.zoom = next;
+      const label = document.getElementById('graph-zoom-label');
+      if (label) label.textContent = `縮放：${Math.round(next * 100)}%`;
+      saveState();
+      drawGraph();
+    }
 
-      canvas.addEventListener('pointerup', () => {
-        if (graphDraggingNodeId || graphPanning) {
-          graphDraggingNodeId = null;
-          graphPanning = false;
-          saveState();
-        }
-      });
-
-      canvas.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        zoomGraph(e.deltaY < 0 ? 0.1 : -0.1);
-      }, { passive: false });
-
-      document.addEventListener('keydown', (e) => {
-        if (state.activeTab !== 'graph' || !selectedGraphNodeId) return;
-        const activeTag = document.activeElement?.tagName;
-        const isEditable = document.activeElement?.isContentEditable ||
-          activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
-        if (isEditable) return;
-
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-          e.preventDefault();
-          deleteSelectedGraphNode();
-        }
-      });
-
-      window.addEventListener('resize', () => {
-        if (state.activeTab === 'graph') {
-          resizeGraphCanvas();
-          drawGraph();
-          updateFloatingDeleteButtonPosition();
-        }
-      });
+    function resetGraphView() {
+      state.graph.zoom = 1;
+      state.graph.panX = 0;
+      state.graph.panY = 0;
+      const label = document.getElementById('graph-zoom-label');
+      if (label) label.textContent = '縮放：100%';
+      saveState();
+      drawGraph();
     }
 
     function updateSelectedNodeUI() {
@@ -1207,4 +1522,742 @@
     }
 
     function openNodeModal() {
-// ... existing code ... -->
+      document.getElementById('node-label').value = '';
+      document.getElementById('node-type').value = 'character';
+      openModal('node-modal');
+    }
+
+    function saveGraphNode() {
+      const label = document.getElementById('node-label').value.trim();
+      const type = document.getElementById('node-type').value;
+      if (!label) return showToast('請輸入節點名稱');
+
+      const newNode = {
+        id: 'n_' + Date.now(),
+        label,
+        type,
+        x: 220 + (state.graph.nodes.length * 60) % 360,
+        y: 150 + (state.graph.nodes.length * 65) % 210
+      };
+      state.graph.nodes.push(newNode);
+      selectedGraphNodeId = newNode.id;
+      saveState();
+      closeModal('node-modal');
+      updateSelectedNodeUI();
+      drawGraph();
+      showToast('已新增節點');
+    }
+
+    function openEdgeModal(edgeId = '') {
+      if (state.graph.nodes.length < 2) {
+        return showToast('請先建立至少兩個節點再建立連線');
+      }
+      const fromSelect = document.getElementById('edge-from');
+      const toSelect = document.getElementById('edge-to');
+      const nodeOptions = state.graph.nodes
+        .map((n) => `<option value="${escapeHTML(n.id)}">${escapeHTML(n.label)}</option>`)
+        .join('');
+      fromSelect.innerHTML = nodeOptions;
+      toSelect.innerHTML = nodeOptions;
+
+      document.getElementById('edge-id').value = edgeId;
+      if (edgeId) {
+        const edge = state.graph.edges.find((e) => e.id === edgeId);
+        if (!edge) return;
+        document.getElementById('edge-modal-title').textContent = '編輯關係連線';
+        fromSelect.value = edge.from;
+        toSelect.value = edge.to;
+        document.getElementById('edge-label').value = edge.label;
+      } else {
+        document.getElementById('edge-modal-title').textContent = '建立關係連線';
+        fromSelect.value = state.graph.nodes[0].id;
+        toSelect.value = state.graph.nodes[1].id;
+        document.getElementById('edge-label').value = '';
+      }
+      openModal('edge-modal');
+    }
+
+    function saveGraphEdge() {
+      const edgeId = document.getElementById('edge-id').value;
+      const from = document.getElementById('edge-from').value;
+      const to = document.getElementById('edge-to').value;
+      const label = document.getElementById('edge-label').value.trim();
+      if (!label) return showToast('請輸入關係標籤');
+      if (from === to) return showToast('起點與終點不能是同一個節點');
+
+      if (edgeId) {
+        const idx = state.graph.edges.findIndex((e) => e.id === edgeId);
+        if (idx !== -1) state.graph.edges[idx] = { ...state.graph.edges[idx], from, to, label };
+        showToast('已更新關係連線');
+      } else {
+        state.graph.edges.push({ id: 'e_' + Date.now(), from, to, label });
+        showToast('已建立關係連線');
+      }
+
+      saveState();
+      closeModal('edge-modal');
+      drawGraph();
+      renderEdgeList();
+    }
+
+    function deleteGraphEdge(edgeId) {
+      state.graph.edges = state.graph.edges.filter((e) => e.id !== edgeId);
+      saveState();
+      drawGraph();
+      renderEdgeList();
+      showToast('已刪除連線');
+    }
+
+    function renderEdgeList() {
+      const list = document.getElementById('graph-edge-list');
+      if (!list) return;
+      if (!state.graph.edges.length) {
+        list.innerHTML = `<p class="text-xs font-bold text-[#1E293B]/60">尚無連線，點擊上方「建立連線」串聯系列或角色。</p>`;
+        return;
+      }
+
+      list.innerHTML = state.graph.edges
+        .map((edge) => {
+          const fromNode = state.graph.nodes.find((n) => n.id === edge.from);
+          const toNode = state.graph.nodes.find((n) => n.id === edge.to);
+          return `
+            <div class="rounded-xl bg-[#FAF7F0] border-2 border-[#1E293B] p-3 space-y-2">
+              <div class="flex items-center justify-between gap-1 text-xs font-black">
+                <span class="truncate">${escapeHTML(fromNode?.label || '已刪除節點')}</span>
+                <span class="px-2 py-0.5 rounded bg-[#E8A838] border border-[#1E293B] shrink-0">${escapeHTML(edge.label)}</span>
+                <span class="truncate text-right">${escapeHTML(toNode?.label || '已刪除節點')}</span>
+              </div>
+              <div class="flex justify-end gap-2">
+                <button onclick="openEdgeModal('${escapeHTML(edge.id)}')" class="px-2 py-0.5 rounded bg-white border border-[#1E293B] text-[11px] font-black">編輯</button>
+                <button onclick="deleteGraphEdge('${escapeHTML(edge.id)}')" class="px-2 py-0.5 rounded bg-[#E84A7F] text-white border border-[#1E293B] text-[11px] font-black">刪除</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderTimeline() {
+      const container = document.getElementById('timeline-list');
+      if (!container) return;
+      const items = getFilteredBySeries(state.timeline);
+      if (!items.length) {
+        container.innerHTML = `<div class="riso-card rounded-2xl p-6 text-center text-sm font-bold">目前尚無時間線事件，點擊右上角「新增時間事件」開始填寫。</div>`;
+        return;
+      }
+
+      container.innerHTML = items
+        .map((item) => {
+          const series = state.series.find((s) => s.id === item.seriesId);
+          return `
+            <article class="riso-card rounded-2xl p-5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-3 py-1 rounded-lg bg-[#E8A838] border-2 border-[#1E293B] text-xs font-black">${escapeHTML(item.era)}</span>
+                  ${series ? `<span class="px-2.5 py-0.5 rounded-lg bg-[#3388BB] text-white border border-[#1E293B] text-xs font-bold">${escapeHTML(series.title)}</span>` : ''}
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="openTimelineModal('${escapeHTML(item.id)}')" class="px-3 py-1 rounded-xl bg-white hover:bg-[#E8A838] border-2 border-[#1E293B] text-xs font-black">編輯</button>
+                  <button onclick="deleteTimelineEvent('${escapeHTML(item.id)}')" class="px-3 py-1 rounded-xl bg-white hover:bg-[#E84A7F] hover:text-white border-2 border-[#1E293B] text-xs font-black">刪除</button>
+                </div>
+              </div>
+              <h3 class="text-lg font-black text-[#1E293B]">${escapeHTML(item.title)}</h3>
+              <p class="text-sm text-[#1E293B]/85 font-medium leading-relaxed">${escapeHTML(item.detail || '')}</p>
+              <div class="flex flex-wrap gap-3 text-xs font-bold text-[#1E293B]/75 pt-1">
+                ${item.location ? `<span>地點：${escapeHTML(item.location)}</span>` : ''}
+                ${item.characters ? `<span>角色：${escapeHTML(item.characters)}</span>` : ''}
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function openTimelineModal(id = '') {
+      populateSeriesSelects();
+      document.getElementById('timeline-id').value = id;
+      if (id) {
+        const item = state.timeline.find((x) => x.id === id);
+        if (!item) return;
+        document.getElementById('timeline-modal-title').textContent = '編輯時間事件';
+        document.getElementById('timeline-era').value = item.era;
+        document.getElementById('timeline-series').value = item.seriesId || (state.series[0]?.id || '');
+        document.getElementById('timeline-title').value = item.title;
+        document.getElementById('timeline-location').value = item.location || '';
+        document.getElementById('timeline-characters').value = item.characters || '';
+        document.getElementById('timeline-detail').value = item.detail || '';
+      } else {
+        document.getElementById('timeline-modal-title').textContent = '新增時間事件';
+        document.getElementById('timeline-era').value = '';
+        document.getElementById('timeline-title').value = '';
+        document.getElementById('timeline-location').value = '';
+        document.getElementById('timeline-characters').value = '';
+        document.getElementById('timeline-detail').value = '';
+      }
+      openModal('timeline-modal');
+    }
+
+    function saveTimelineEvent() {
+      const id = document.getElementById('timeline-id').value;
+      const era = document.getElementById('timeline-era').value.trim();
+      const seriesId = document.getElementById('timeline-series').value;
+      const title = document.getElementById('timeline-title').value.trim();
+      const location = document.getElementById('timeline-location').value.trim();
+      const characters = document.getElementById('timeline-characters').value.trim();
+      const detail = document.getElementById('timeline-detail').value.trim();
+      if (!era || !title) return showToast('請填寫時間點與事件標題');
+
+      if (id) {
+        const idx = state.timeline.findIndex((x) => x.id === id);
+        if (idx !== -1) {
+          state.timeline[idx] = { ...state.timeline[idx], era, seriesId, title, location, characters, detail };
+        }
+        showToast('已更新時間事件');
+      } else {
+        state.timeline.push({ id: 't_' + Date.now(), era, seriesId, title, location, characters, detail });
+        showToast('已新增時間事件');
+      }
+
+      saveState();
+      renderTimeline();
+      closeModal('timeline-modal');
+    }
+
+    function deleteTimelineEvent(id) {
+      state.timeline = state.timeline.filter((x) => x.id !== id);
+      saveState();
+      renderTimeline();
+      showToast('已刪除時間事件');
+    }
+
+    function initMBTISelects() {
+      const filterEl = document.getElementById('mbti-filter');
+      const charEl = document.getElementById('char-mbti');
+      if (filterEl) {
+        filterEl.innerHTML = `<option value="ALL">全部 MBTI</option>` + MBTI_TYPES.map((m) => `<option value="${m}">${m}</option>`).join('');
+      }
+      if (charEl) {
+        charEl.innerHTML = MBTI_TYPES.map((m) => `<option value="${m}">${m}</option>`).join('');
+      }
+    }
+
+    function updateCharacterModalPreview() {
+      const box = document.getElementById('char-modal-img-box');
+      if (!box) return;
+      if (modalCharImageUrl) {
+        box.innerHTML = `<img src="${escapeHTML(modalCharImageUrl)}" alt="角色預覽" class="w-full h-full object-cover" />`;
+      } else {
+        box.innerHTML = `<span class="text-[11px] font-bold text-[#1E293B]/50">空白框</span>`;
+      }
+    }
+
+    function handleCharacterImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      compressImageFile(file, 400, 500, 0.85, (dataUrl) => {
+        modalCharImageUrl = dataUrl;
+        updateCharacterModalPreview();
+      });
+      event.target.value = '';
+    }
+
+    function clearCharacterModalImage() {
+      modalCharImageUrl = '';
+      updateCharacterModalPreview();
+    }
+
+    function renderCharacters() {
+      const grid = document.getElementById('characters-grid');
+      if (!grid) return;
+      const mbtiFilter = document.getElementById('mbti-filter')?.value || 'ALL';
+      const items = getFilteredBySeries(state.characters).filter(
+        (c) => mbtiFilter === 'ALL' || c.mbti === mbtiFilter
+      );
+
+      if (!items.length) {
+        grid.innerHTML = `<div class="riso-card rounded-2xl p-6 col-span-full text-center text-sm font-bold">目前尚無符合條件的角色設定，點擊「新增角色」建立檔案。</div>`;
+        return;
+      }
+
+      grid.innerHTML = items
+        .map((c) => {
+          const series = state.series.find((s) => s.id === c.seriesId);
+          const portraitHtml = c.imageUrl
+            ? `<img src="${escapeHTML(c.imageUrl)}" alt="${escapeHTML(c.name)}" class="w-full h-full object-cover" />`
+            : `<div class="w-full h-full flex flex-col items-center justify-center text-center p-2 text-[#1E293B]/50"><span class="text-xs font-black">空白框</span><span class="text-[10px] font-bold mt-1">400×500</span></div>`;
+
+          return `
+            <article class="riso-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+              <div class="w-28 h-35 min-h-[140px] rounded-xl border-2 border-[#1E293B] bg-[#FAF7F0] overflow-hidden shrink-0 self-start">
+                ${portraitHtml}
+              </div>
+              <div class="flex-1 min-w-0 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-lg font-black text-[#1E293B]">${escapeHTML(c.name)}</h3>
+                    <span class="px-2 py-0.5 rounded-md bg-[#E84A7F] text-white border border-[#1E293B] text-xs font-black">${escapeHTML(c.mbti)}</span>
+                    ${c.role ? `<span class="px-2 py-0.5 rounded-md bg-[#FAF7F0] border border-[#1E293B] text-xs font-bold">${escapeHTML(c.role)}</span>` : ''}
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button onclick="openCharacterModal('${escapeHTML(c.id)}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#E8A838] border border-[#1E293B] text-xs font-black">編輯</button>
+                    <button onclick="deleteCharacter('${escapeHTML(c.id)}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#E84A7F] hover:text-white border border-[#1E293B] text-xs font-black">刪除</button>
+                  </div>
+                </div>
+                ${series ? `<p class="text-xs font-bold text-[#3388BB]">系列：${escapeHTML(series.title)}</p>` : ''}
+                ${c.basics ? `<p class="text-xs font-bold text-[#1E293B]">基礎設定：${escapeHTML(c.basics)}</p>` : ''}
+                <p class="text-sm text-[#1E293B]/85 font-medium leading-relaxed whitespace-pre-line">${escapeHTML(c.bio || '')}</p>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function openCharacterModal(id = '') {
+      populateSeriesSelects();
+      document.getElementById('character-id').value = id;
+      if (id) {
+        const c = state.characters.find((x) => x.id === id);
+        if (!c) return;
+        document.getElementById('character-modal-title').textContent = '編輯角色設定';
+        document.getElementById('char-name').value = c.name;
+        document.getElementById('char-series').value = c.seriesId || (state.series[0]?.id || '');
+        document.getElementById('char-role').value = c.role || '';
+        document.getElementById('char-mbti').value = c.mbti || 'INFP';
+        document.getElementById('char-basics').value = c.basics || '';
+        document.getElementById('char-bio').value = c.bio || '';
+        modalCharImageUrl = c.imageUrl || '';
+      } else {
+        document.getElementById('character-modal-title').textContent = '新增角色設定';
+        document.getElementById('char-name').value = '';
+        document.getElementById('char-role').value = '';
+        document.getElementById('char-mbti').value = 'INFP';
+        document.getElementById('char-basics').value = '';
+        document.getElementById('char-bio').value = '';
+        modalCharImageUrl = '';
+      }
+      updateCharacterModalPreview();
+      openModal('character-modal');
+    }
+
+    function saveCharacter() {
+      const id = document.getElementById('character-id').value;
+      const name = document.getElementById('char-name').value.trim();
+      const seriesId = document.getElementById('char-series').value;
+      const role = document.getElementById('char-role').value.trim();
+      const mbti = document.getElementById('char-mbti').value;
+      const basics = document.getElementById('char-basics').value.trim();
+      const bio = document.getElementById('char-bio').value.trim();
+      if (!name) return showToast('請輸入角色姓名');
+
+      if (id) {
+        const idx = state.characters.findIndex((x) => x.id === id);
+        if (idx !== -1) {
+          state.characters[idx] = { ...state.characters[idx], name, seriesId, role, mbti, basics, bio, imageUrl: modalCharImageUrl };
+        }
+        showToast('已更新角色設定');
+      } else {
+        state.characters.push({
+          id: 'c_' + Date.now(),
+          name,
+          seriesId,
+          role,
+          mbti,
+          basics,
+          bio,
+          imageUrl: modalCharImageUrl
+        });
+        showToast('已新增角色設定');
+      }
+
+      saveState();
+      renderCharacters();
+      closeModal('character-modal');
+    }
+
+    function deleteCharacter(id) {
+      state.characters = state.characters.filter((x) => x.id !== id);
+      saveState();
+      renderCharacters();
+      showToast('已刪除角色設定');
+    }
+
+    function renderScenes() {
+      const grid = document.getElementById('scenes-grid');
+      if (!grid) return;
+      const items = getFilteredBySeries(state.scenes);
+      if (!items.length) {
+        grid.innerHTML = `<div class="riso-card rounded-2xl p-6 col-span-full text-center text-sm font-bold">目前尚無場景素材，點擊右上角「新增場景」開始紀錄。</div>`;
+        return;
+      }
+
+      grid.innerHTML = items
+        .map((sc) => {
+          const series = state.series.find((s) => s.id === sc.seriesId);
+          return `
+            <article class="riso-card rounded-2xl p-5 flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md bg-[#4A9B7F] text-white border border-[#1E293B] text-xs font-black">${series ? escapeHTML(series.title) : '通用場景'}</span>
+                  <div class="flex gap-1.5">
+                    <button onclick="openSceneModal('${escapeHTML(sc.id)}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#E8A838] border border-[#1E293B] text-xs font-black">編輯</button>
+                    <button onclick="deleteScene('${escapeHTML(sc.id)}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#E84A7F] hover:text-white border border-[#1E293B] text-xs font-black">刪除</button>
+                  </div>
+                </div>
+                <h3 class="text-lg font-black text-[#1E293B]">${escapeHTML(sc.name)}</h3>
+                ${sc.visual ? `<p class="text-sm text-[#1E293B]/85 font-medium leading-relaxed">${escapeHTML(sc.visual)}</p>` : ''}
+                ${sc.senses ? `<p class="text-xs font-bold text-[#3388BB]">感官細節：${escapeHTML(sc.senses)}</p>` : ''}
+                ${sc.notes ? `<p class="text-xs font-bold text-[#1E293B]/75 bg-[#FAF7F0] p-2.5 rounded-xl border border-[#1E293B]">伏筆與筆記：${escapeHTML(sc.notes)}</p>` : ''}
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function openSceneModal(id = '') {
+      populateSeriesSelects();
+      document.getElementById('scene-id').value = id;
+      if (id) {
+        const sc = state.scenes.find((x) => x.id === id);
+        if (!sc) return;
+        document.getElementById('scene-modal-title').textContent = '編輯小說場景';
+        document.getElementById('scene-name').value = sc.name;
+        document.getElementById('scene-series').value = sc.seriesId || (state.series[0]?.id || '');
+        document.getElementById('scene-visual').value = sc.visual || '';
+        document.getElementById('scene-senses').value = sc.senses || '';
+        document.getElementById('scene-notes').value = sc.notes || '';
+      } else {
+        document.getElementById('scene-modal-title').textContent = '新增小說場景';
+        document.getElementById('scene-name').value = '';
+        document.getElementById('scene-visual').value = '';
+        document.getElementById('scene-senses').value = '';
+        document.getElementById('scene-notes').value = '';
+      }
+      openModal('scene-modal');
+    }
+
+    function saveScene() {
+      const id = document.getElementById('scene-id').value;
+      const name = document.getElementById('scene-name').value.trim();
+      const seriesId = document.getElementById('scene-series').value;
+      const visual = document.getElementById('scene-visual').value.trim();
+      const senses = document.getElementById('scene-senses').value.trim();
+      const notes = document.getElementById('scene-notes').value.trim();
+      if (!name) return showToast('請輸入場景名稱');
+
+      if (id) {
+        const idx = state.scenes.findIndex((x) => x.id === id);
+        if (idx !== -1) {
+          state.scenes[idx] = { ...state.scenes[idx], name, seriesId, visual, senses, notes };
+        }
+        showToast('已更新小說場景');
+      } else {
+        state.scenes.push({ id: 'sc_' + Date.now(), name, seriesId, visual, senses, notes });
+        showToast('已新增小說場景');
+      }
+
+      saveState();
+      renderScenes();
+      closeModal('scene-modal');
+    }
+
+    function deleteScene(id) {
+      state.scenes = state.scenes.filter((x) => x.id !== id);
+      saveState();
+      renderScenes();
+      showToast('已刪除小說場景');
+    }
+
+    function syncCoverInputs() {
+      const c = state.cover;
+      document.getElementById('prompt-book-title').value = c.bookTitle || '';
+      document.getElementById('prompt-mood').value = c.mood || '';
+      document.getElementById('prompt-elements').value = c.elements || '';
+      document.getElementById('layout-title').value = c.layoutTitle || '';
+      document.getElementById('layout-subtitle').value = c.layoutSubtitle || '';
+      document.getElementById('layout-text-color').value = c.textColor || '#1E293B';
+      document.getElementById('layout-pos').value = c.pos || 'top';
+
+      const refBox = document.getElementById('cover-ref-preview-box');
+      const refImg = document.getElementById('cover-ref-preview-img');
+      if (refBox && refImg) {
+        if (c.refImageUrl) {
+          refImg.src = c.refImageUrl;
+          refBox.classList.remove('hidden');
+        } else {
+          refImg.src = '';
+          refBox.classList.add('hidden');
+        }
+      }
+    }
+
+    function handleCoverRefUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      compressImageFile(file, 600, 900, 0.85, (dataUrl) => {
+        state.cover.refImageUrl = dataUrl;
+        saveState();
+        syncCoverInputs();
+        generateCoverPrompt();
+        showToast('已上傳風格參考圖例');
+      });
+      event.target.value = '';
+    }
+
+    function clearCoverRefImage() {
+      state.cover.refImageUrl = '';
+      saveState();
+      syncCoverInputs();
+      generateCoverPrompt();
+      showToast('已移除風格參考圖例');
+    }
+
+    function handleCoverBgUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      compressImageFile(file, 800, 1200, 0.88, (dataUrl) => {
+        state.cover.bgImageUrl = dataUrl;
+        saveState();
+        renderCoverCanvas();
+        showToast('已載入封面底圖');
+      });
+      event.target.value = '';
+    }
+
+    function clearCoverBgImage() {
+      state.cover.bgImageUrl = '';
+      saveState();
+      renderCoverCanvas();
+      showToast('已清除封面底圖');
+    }
+
+    function generateCoverPrompt() {
+      const bookTitle = document.getElementById('prompt-book-title')?.value.trim() || '未命名小說';
+      const mood = document.getElementById('prompt-mood')?.value.trim() || '溫暖氛圍';
+      const elements = document.getElementById('prompt-elements')?.value.trim() || '主角與故事場景';
+      const hasRef = Boolean(state.cover.refImageUrl);
+
+      state.cover.bookTitle = bookTitle;
+      state.cover.mood = mood;
+      state.cover.elements = elements;
+
+      const refZh = hasRef ? '，搭配所附參考圖例的視覺風格進行繪製' : '';
+      const refEn = hasRef ? ', matching the visual style of the attached reference image' : '';
+
+      const zhPrompt = `小說封面插畫，主題為「${bookTitle}」，畫面元素包含：${elements}，整體氛圍為${mood}${refZh}，直式 2:3 構圖，畫面留白適合放置書名。`;
+      const enPrompt = `Book cover illustration for "${bookTitle}", featuring ${elements}, mood: ${mood}${refEn}, vertical 2:3 composition, clean space for book title.`;
+
+      const zhOut = document.getElementById('prompt-output-zh');
+      const enOut = document.getElementById('prompt-output-en');
+      if (zhOut) zhOut.value = zhPrompt;
+      if (enOut) enOut.value = enPrompt;
+      saveState();
+    }
+
+    function renderCoverCanvas() {
+      const canvas = document.getElementById('cover-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const titleVal = document.getElementById('layout-title')?.value ?? state.cover.layoutTitle ?? '';
+      const subVal = document.getElementById('layout-subtitle')?.value ?? state.cover.layoutSubtitle ?? '';
+      const colorVal = document.getElementById('layout-text-color')?.value ?? state.cover.textColor ?? '#1E293B';
+      const posVal = document.getElementById('layout-pos')?.value ?? state.cover.pos ?? 'top';
+
+      state.cover.layoutTitle = titleVal;
+      state.cover.layoutSubtitle = subVal;
+      state.cover.textColor = colorVal;
+      state.cover.pos = posVal;
+      saveState();
+
+      const drawOverlayText = () => {
+        const baseY = posVal === 'top' ? h * 0.18 : posVal === 'center' ? h * 0.5 : h * 0.78;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (titleVal.trim()) {
+          ctx.font = '900 34px "Noto Sans TC", sans-serif';
+          ctx.fillStyle = colorVal === '#1E293B' ? '#FAF7F0' : '#1E293B';
+          ctx.fillText(titleVal.trim(), w / 2 + 2, baseY + 2);
+          ctx.fillStyle = colorVal;
+          ctx.fillText(titleVal.trim(), w / 2, baseY);
+        }
+
+        if (subVal.trim()) {
+          ctx.font = '700 18px "Noto Sans TC", sans-serif';
+          ctx.fillStyle = colorVal === '#1E293B' ? '#FAF7F0' : '#1E293B';
+          ctx.fillText(subVal.trim(), w / 2 + 1.5, baseY + 40);
+          ctx.fillStyle = colorVal;
+          ctx.fillText(subVal.trim(), w / 2, baseY + 38.5);
+        }
+      };
+
+      ctx.clearRect(0, 0, w, h);
+      if (state.cover.bgImageUrl) {
+        const bgImg = new Image();
+        bgImg.onload = () => {
+          const scale = Math.max(w / bgImg.width, h / bgImg.height);
+          const drawW = bgImg.width * scale;
+          const drawH = bgImg.height * scale;
+          const dx = (w - drawW) / 2;
+          const dy = (h - drawH) / 2;
+          ctx.drawImage(bgImg, dx, dy, drawW, drawH);
+          drawOverlayText();
+        };
+        bgImg.src = state.cover.bgImageUrl;
+      } else {
+        ctx.fillStyle = '#3388BB';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#FAF7F0';
+        ctx.fillRect(24, 24, w - 48, h - 48);
+        drawOverlayText();
+      }
+    }
+
+    function exportCoverPNG() {
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = 800;
+      exportCanvas.height = 1200;
+      const ctx = exportCanvas.getContext('2d');
+
+      const titleVal = state.cover.layoutTitle || '';
+      const subVal = state.cover.layoutSubtitle || '';
+      const colorVal = state.cover.textColor || '#1E293B';
+      const posVal = state.cover.pos || 'top';
+
+      const finishExport = () => {
+        const baseY = posVal === 'top' ? 216 : posVal === 'center' ? 600 : 936;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (titleVal.trim()) {
+          ctx.font = '900 68px "Noto Sans TC", sans-serif';
+          ctx.fillStyle = colorVal === '#1E293B' ? '#FAF7F0' : '#1E293B';
+          ctx.fillText(titleVal.trim(), 404, baseY + 4);
+          ctx.fillStyle = colorVal;
+          ctx.fillText(titleVal.trim(), 400, baseY);
+        }
+
+        if (subVal.trim()) {
+          ctx.font = '700 36px "Noto Sans TC", sans-serif';
+          ctx.fillStyle = colorVal === '#1E293B' ? '#FAF7F0' : '#1E293B';
+          ctx.fillText(subVal.trim(), 403, baseY + 78);
+          ctx.fillStyle = colorVal;
+          ctx.fillText(subVal.trim(), 400, baseY + 75);
+        }
+
+        const link = document.createElement('a');
+        link.download = `${(titleVal.trim() || 'novel_cover')}_800x1200.png`;
+        link.href = exportCanvas.toDataURL('image/png');
+        link.click();
+        showToast('已匯出 800 × 1200 px 封面 PNG');
+      };
+
+      if (state.cover.bgImageUrl) {
+        const bgImg = new Image();
+        bgImg.onload = () => {
+          const scale = Math.max(800 / bgImg.width, 1200 / bgImg.height);
+          const drawW = bgImg.width * scale;
+          const drawH = bgImg.height * scale;
+          ctx.drawImage(bgImg, (800 - drawW) / 2, (1200 - drawH) / 2, drawW, drawH);
+          finishExport();
+        };
+        bgImg.src = state.cover.bgImageUrl;
+      } else {
+        ctx.fillStyle = '#3388BB';
+        ctx.fillRect(0, 0, 800, 1200);
+        ctx.fillStyle = '#FAF7F0';
+        ctx.fillRect(48, 48, 704, 1104);
+        finishExport();
+      }
+    }
+
+    function copyTextById(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製到剪貼簿');
+      } catch (err) {
+        console.error('複製失敗：', err);
+        showToast('請手動選取文字複製');
+      }
+    }
+
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `sweet_potato_backup_${dateStamp}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出 JSON 備份檔');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported || typeof imported !== 'object') {
+            return showToast('無效的備份檔案格式');
+          }
+          const base = createInitialState();
+          state = {
+            ...base,
+            ...imported,
+            brand: { ...base.brand, ...(imported.brand || {}) },
+            graph: {
+              ...base.graph,
+              ...(imported.graph || {}),
+              nodes: Array.isArray(imported.graph?.nodes) ? imported.graph.nodes : [],
+              edges: Array.isArray(imported.graph?.edges) ? imported.graph.edges : []
+            },
+            cover: { ...base.cover, ...(imported.cover || {}) }
+          };
+          selectedGraphNodeId = null;
+          saveState();
+          renderBrandUI();
+          populateSeriesSelects();
+          switchTab(state.activeTab || 'series');
+          showToast('已成功還原備份資料');
+        } catch (err) {
+          console.error('匯入備份失敗：', err);
+          showToast('無法解析該 JSON 檔案');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+      event.target.value = '';
+    }
+
+    function clearAllWorkspaceData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createInitialState();
+      selectedGraphNodeId = null;
+      saveState();
+      renderBrandUI();
+      populateSeriesSelects();
+      switchTab('series');
+      showToast('已重設為初始空白狀態');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMBTISelects();
+      initGraphEvents();
+      renderBrandUI();
+      populateSeriesSelects();
+      updateStorageUsage();
+      switchTab(state.activeTab || 'series');
+    });
+  </script>
+</body>
+</html>
