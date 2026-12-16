@@ -1,0 +1,3612 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <title>烤地瓜個人使用</title>
+  <style>
+    /* ==========================================================================
+       Risograph 孔版印刷網點風格與純離線設計系統（無任何外部 CDN 或 Emoji）
+       ========================================================================== */
+    :root {
+      --bg-paper: #FAF7F0;
+      --bg-card: #FFFDF9;
+      --ink-dark: #1E293B;
+      --riso-blue: #3388BB;
+      --riso-pink: #E84A7F;
+      --riso-yellow: #E8A838;
+      --riso-mint: #4A9B7F;
+      --riso-purple: #7C5295;
+      --border-w: 2px;
+      --shadow-offset: 4px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+      background-image: radial-gradient(rgba(30, 41, 59, 0.11) 1px, transparent 1px);
+      background-size: 14px 14px;
+    }
+
+    svg.icon-svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* 左側欄 */
+    .sidebar {
+      width: 296px;
+      flex-shrink: 0;
+      background-color: var(--bg-card);
+      border-right: 3px solid var(--ink-dark);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 30;
+    }
+
+    @media (max-width: 920px) {
+      .app-shell {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 3px solid var(--ink-dark);
+      }
+    }
+
+    /* Riso 卡片、按鈕與表單元件 */
+    .riso-card {
+      background-color: var(--bg-card);
+      border: var(--border-w) solid var(--ink-dark);
+      border-radius: 14px;
+      box-shadow: var(--shadow-offset) var(--shadow-offset) 0px var(--ink-dark);
+    }
+
+    .riso-card-flat {
+      background-color: var(--bg-card);
+      border: var(--border-w) solid var(--ink-dark);
+      border-radius: 12px;
+    }
+
+    .riso-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      border: var(--border-w) solid var(--ink-dark);
+      border-radius: 10px;
+      box-shadow: 2px 2px 0px var(--ink-dark);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      user-select: none;
+      text-decoration: none;
+      color: var(--ink-dark);
+      background-color: #FFFFFF;
+      font-family: inherit;
+    }
+
+    .riso-btn:hover { filter: brightness(0.97); }
+    .riso-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink-dark);
+    }
+    .riso-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 2px 2px 0px var(--ink-dark);
+    }
+
+    .btn-blue { background-color: var(--riso-blue); color: #FFFFFF; }
+    .btn-pink { background-color: var(--riso-pink); color: #FFFFFF; }
+    .btn-yellow { background-color: var(--riso-yellow); color: var(--ink-dark); }
+    .btn-mint { background-color: var(--riso-mint); color: #FFFFFF; }
+    .btn-dark { background-color: var(--ink-dark); color: #FFFFFF; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+    .riso-input, .riso-select, .riso-textarea {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--ink-dark);
+      background-color: #FFFFFF;
+      border: var(--border-w) solid var(--ink-dark);
+      border-radius: 10px;
+      outline: none;
+    }
+
+    .riso-input:focus, .riso-select:focus, .riso-textarea:focus {
+      box-shadow: 0 0 0 3px rgba(51, 136, 187, 0.28);
+    }
+
+    /* 品牌標頭與可編輯烤地瓜頭像 */
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background-color: var(--bg-paper);
+      border: 2px solid var(--ink-dark);
+      border-radius: 12px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      border: 2px solid var(--ink-dark);
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+      background-color: #C084FC;
+    }
+
+    .avatar-wrap img, .avatar-wrap svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background: var(--ink-dark);
+      color: #fff;
+      font-size: 9px;
+      padding: 1px 5px;
+      border-top-left-radius: 6px;
+      font-weight: 800;
+    }
+
+    .brand-title-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink-dark);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .brand-title-btn:hover { color: var(--riso-blue); }
+
+    /* 獨立檔案庫（工作區與姊妹作群組）區塊 */
+    .workspace-panel {
+      background-color: #FFF8EB;
+      border: 2px solid var(--ink-dark);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workspace-label {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: var(--ink-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sister-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1.5px solid var(--ink-dark);
+      background-color: #FCE7F3;
+      color: var(--ink-dark);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* 主導覽分頁按鈕 */
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    @media (max-width: 920px) {
+      .nav-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink-dark);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+
+    @media (max-width: 920px) {
+      .nav-btn {
+        width: auto;
+        padding: 8px 12px;
+        font-size: 13px;
+        border: 2px solid var(--ink-dark);
+        background: #FFFDF9;
+      }
+    }
+
+    .nav-btn:hover { background-color: var(--bg-paper); }
+    .nav-btn.active {
+      background-color: var(--riso-yellow);
+      border: 2px solid var(--ink-dark);
+      box-shadow: 2px 2px 0px var(--ink-dark);
+    }
+
+    /* 主內容區 */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (max-width: 640px) {
+      .main-area { padding: 12px; }
+    }
+
+    .tab-section {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-section.active { display: flex; }
+
+    .page-banner {
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background-image: radial-gradient(rgba(51, 136, 187, 0.16) 1.5px, transparent 1.5px);
+      background-size: 10px 10px;
+    }
+
+    .badge-tag {
+      display: inline-block;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      border: 2px solid var(--ink-dark);
+      border-radius: 999px;
+      background-color: var(--riso-blue);
+      color: #FFFFFF;
+      margin-bottom: 4px;
+    }
+
+    /* ==========================================================================
+       關係圖畫布（無限延展畫布、自動防遮擋排版、高對比粗箭頭與最上層點擊詞語）
+       ========================================================================== */
+    .graph-wrapper {
+      position: relative;
+      width: 100%;
+      height: 620px;
+      overflow: auto;
+      background-color: #FAF7F0;
+      background-image:
+        radial-gradient(rgba(51, 136, 187, 0.22) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(232, 74, 127, 0.14) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 10px;
+      user-select: none;
+    }
+
+    /* 虛擬世界容器：隨區塊與節點動態撐開寬高，絕無第 4 區塊隱形框限制 */
+    .graph-world {
+      position: relative;
+      min-width: 1200px;
+      min-height: 760px;
+      transform-origin: top left;
+    }
+
+    /* 圖層 0：卷數區塊容器 */
+    .graph-zones-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .graph-zone-box {
+      position: absolute;
+      border: 2.5px dashed var(--ink-dark);
+      border-radius: 18px;
+      padding: 12px 14px;
+      pointer-events: none;
+      transition: width 0.18s ease, height 0.18s ease;
+    }
+
+    .zone-title-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border: 2px solid var(--ink-dark);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      background: #FFFDF9;
+      box-shadow: 2px 2px 0px var(--ink-dark);
+    }
+
+    /* 圖層 1：SVG 連線與高對比粗箭頭 */
+    .graph-edges-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* 圖層 2：可拖曳節點 */
+    .graph-nodes-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .graph-node-item {
+      position: absolute;
+      width: 164px;
+      min-height: 74px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 2px solid var(--ink-dark);
+      box-shadow: 3px 3px 0px var(--ink-dark);
+      cursor: grab;
+      pointer-events: auto;
+      transition: box-shadow 0.12s ease;
+    }
+
+    .graph-node-item:active { cursor: grabbing; }
+
+    .graph-node-item.node-selected {
+      outline: 3px solid var(--riso-yellow);
+      outline-offset: 2px;
+      box-shadow: 5px 5px 0px var(--ink-dark);
+      z-index: 25;
+    }
+
+    .node-series { background-color: var(--riso-blue); color: #FFFFFF; }
+    .node-character { background-color: var(--riso-pink); color: #FFFFFF; }
+    .node-event { background-color: var(--riso-yellow); color: var(--ink-dark); }
+    .node-faction { background-color: var(--riso-mint); color: #FFFFFF; }
+
+    /* 圖層 3：最上層互動關係詞語標籤（z-index: 45，阻斷冒泡，點一下即可直接修改詞語） */
+    .graph-edges-labels-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .edge-label-pill {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      z-index: 45;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--ink-dark);
+      background-color: #FFFDF9;
+      color: var(--ink-dark);
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: 2px 2px 0px var(--ink-dark);
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .edge-label-pill:hover {
+      background-color: #FFF3D1;
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .edge-label-pill.edge-selected {
+      background-color: #ECFDF5;
+      border-color: var(--riso-mint);
+      box-shadow: 0 0 0 3px rgba(74, 155, 127, 0.35), 2px 2px 0px var(--ink-dark);
+    }
+
+    /* ==========================================================================
+       上下兩欄式時間軸（上欄自動排序水平數線＋下欄事件詳細面板）
+       ========================================================================== */
+    .timeline-upper-axis-card {
+      padding: 16px;
+      background-color: #FFFDF9;
+    }
+
+    .timeline-axis-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding: 18px 12px 14px 12px;
+    }
+
+    .timeline-axis-track {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-width: 100%;
+      gap: 36px;
+      padding: 28px 24px 18px 24px;
+    }
+
+    .timeline-axis-line {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 52px;
+      height: 4px;
+      background-color: var(--ink-dark);
+      border-radius: 2px;
+      z-index: 1;
+    }
+
+    .axis-point-btn {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      min-width: 138px;
+      max-width: 180px;
+      padding: 4px;
+      font-family: inherit;
+      color: var(--ink-dark);
+    }
+
+    .axis-era-tag {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 2px solid var(--ink-dark);
+      background-color: #FFFFFF;
+      white-space: nowrap;
+      max-width: 168px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .axis-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 3px solid var(--ink-dark);
+      background-color: var(--riso-blue);
+      box-shadow: 2px 2px 0px var(--ink-dark);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .axis-point-btn:hover .axis-dot {
+      transform: scale(1.2);
+      background-color: var(--riso-yellow);
+    }
+
+    .axis-point-btn.selected .axis-dot {
+      width: 26px;
+      height: 26px;
+      background-color: var(--riso-pink);
+      box-shadow: 0 0 0 4px rgba(232, 74, 127, 0.28), 2px 2px 0px var(--ink-dark);
+    }
+
+    .axis-point-btn.selected .axis-era-tag { background-color: var(--riso-yellow); }
+
+    .axis-title-text {
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .axis-add-node-btn {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 4px 10px;
+      font-family: inherit;
+      color: var(--ink-dark);
+      flex-shrink: 0;
+    }
+
+    .axis-add-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px dashed var(--ink-dark);
+      background-color: var(--riso-mint);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 2px 2px 0px var(--ink-dark);
+    }
+
+    /* 網格、角色 4:5 空白框與 TMI 標籤 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .char-portrait-box {
+      width: 112px;
+      height: 140px;
+      flex-shrink: 0;
+      border: 2px dashed var(--ink-dark);
+      border-radius: 10px;
+      background-color: var(--bg-paper);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      overflow: hidden;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748B;
+    }
+
+    .char-portrait-box.has-img {
+      border-style: solid;
+      padding: 0;
+    }
+
+    .char-portrait-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tmi-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink-dark);
+      background-color: #FFF8EB;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    /* Modal 彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.52);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background-color: var(--bg-card);
+      border: 3px solid var(--ink-dark);
+      border-radius: 16px;
+      box-shadow: 6px 6px 0px var(--ink-dark);
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      background-color: var(--ink-dark);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 2px solid #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 4px 4px 0px rgba(30, 41, 59, 0.35);
+      display: none;
+    }
+
+    .toast-box.show { display: block; }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 2px solid var(--ink-dark);
+      border-radius: 10px;
+      background-color: var(--bg-paper);
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ======================================================================
+         左側欄：品牌標頭、獨立作品檔案庫與姊妹作群組標籤、導覽分頁、備份與清空
+         ====================================================================== -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div id="avatar-trigger" class="avatar-wrap" title="點擊更換個人頭像圖片">
+          <div id="avatar-display"></div>
+          <span class="avatar-badge">換圖</span>
+        </div>
+        <div style="min-width:0; flex:1;">
+          <button type="button" id="brand-title-trigger" class="brand-title-btn" title="點擊編輯網站名稱">
+            <span id="brand-title-text" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">烤地瓜個人使用</span>
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <div style="font-size:11px; font-weight:700; color:#64748B; margin-top:2px;">
+            純離線小說與世界觀工作站
+          </div>
+        </div>
+      </div>
+      <input type="file" id="avatar-file-input" accept="image/*" style="display:none;" />
+
+      <!-- 獨立作品檔案庫切換器與姊妹作群組標註 -->
+      <div class="workspace-panel">
+        <div class="workspace-label">
+          <span style="display:inline-flex; align-items:center; gap:5px;">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            目前獨立檔案庫
+          </span>
+          <span id="workspace-count-badge" style="background:#1E293B; color:#fff; padding:1px 7px; border-radius:999px; font-size:10px;">1 份</span>
+        </div>
+        <select id="workspace-select" class="riso-select" style="font-weight:800;"></select>
+
+        <!-- 姊妹作／世界觀系列群組顯示與設定 -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span id="workspace-universe-badge" class="sister-badge">未設定姊妹作群組</span>
+          <button type="button" id="edit-universe-tag-btn" class="riso-btn btn-sm" style="padding:2px 8px; font-size:11px;">設定群組</button>
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="new-workspace-btn" class="riso-btn btn-blue btn-sm" style="flex:1;">
+            <svg class="icon-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            新建獨立作品
+          </button>
+          <button type="button" id="rename-workspace-btn" class="riso-btn btn-sm" title="重新命名目前檔案庫">改名</button>
+          <button type="button" id="delete-workspace-btn" class="riso-btn btn-sm" title="刪除此獨立檔案庫">刪除</button>
+        </div>
+        <div style="font-size:11px; color:#64748B; font-weight:600; line-height:1.4;">
+          同世界觀姊妹作可放在同檔案庫分卷呈現；獨立世界觀則另建新檔案庫並設定相同群組標籤。
+        </div>
+      </div>
+
+      <!-- 主導覽選單 -->
+      <nav class="nav-list" id="main-nav">
+        <button type="button" class="nav-btn active" data-tab="series">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          系列與分卷管理
+        </button>
+        <button type="button" class="nav-btn" data-tab="graph">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          關係圖與卷數區塊
+        </button>
+        <button type="button" class="nav-btn" data-tab="timeline">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          數線事件時間軸
+        </button>
+        <button type="button" class="nav-btn" data-tab="characters">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          人物小傳與 TMI
+        </button>
+        <button type="button" class="nav-btn" data-tab="scenes">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          小說場景整理
+        </button>
+        <button type="button" class="nav-btn" data-tab="cover">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          封面與提示詞室
+        </button>
+      </nav>
+
+      <div style="flex:1;"></div>
+
+      <!-- 離線備份與一鍵完全清空 -->
+      <div style="display:flex; flex-direction:column; gap:8px; border-top:2px dashed #CBD5E1; padding-top:12px;">
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="export-json-btn" class="riso-btn btn-sm" style="flex:1;">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            匯出備份
+          </button>
+          <button type="button" id="import-json-btn" class="riso-btn btn-sm" style="flex:1;">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            匯入還原
+          </button>
+          <input type="file" id="import-json-input" accept=".json" style="display:none;" />
+        </div>
+        <button type="button" id="clear-all-data-btn" class="riso-btn btn-pink btn-sm" style="width:100%;">
+          <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          完全清空所有資料（借人空白用）
+        </button>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         右側主工作區
+         ====================================================================== -->
+    <main class="main-area">
+      <!-- 1. 系列與分卷管理 -->
+      <section id="tab-series" class="tab-section active">
+        <div class="riso-card page-banner">
+          <div>
+            <span class="badge-tag">SERIES & VOLUMES</span>
+            <h1 style="margin:0; font-size:22px; font-weight:900;">系列與分卷管理</h1>
+            <p style="margin:4px 0 0 0; font-size:13px; color:#475569; font-weight:600;">
+              管理當前檔案庫中的各卷（第 1、2、3 卷）或同世界觀姊妹作分卷，並可一鍵聚焦篩選。
+            </p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <select id="series-focus-filter" class="riso-select" style="width:auto; min-width:150px;"></select>
+            <button type="button" id="open-series-modal-btn" class="riso-btn btn-blue">
+              <svg class="icon-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              新增系列 / 分卷
+            </button>
+          </div>
+        </div>
+
+        <div id="series-list-grid" class="grid-2"></div>
+      </section>
+
+      <!-- 2. 系列與角色關係圖（無限延展畫布＋防遮擋自動排版＋高對比粗箭頭） -->
+      <section id="tab-graph" class="tab-section">
+        <div class="riso-card page-banner">
+          <div>
+            <span class="badge-tag" style="background-color:var(--riso-pink);">RELATIONSHIP GRAPH</span>
+            <h1 style="margin:0; font-size:22px; font-weight:900;">系列與角色關係圖</h1>
+            <p style="margin:4px 0 0 0; font-size:13px; color:#475569; font-weight:600;">
+              支援 4 個以上區塊無限延展排版；<strong>點一下連線上的關係詞語標籤即可直接修改文字或刪除連線</strong>。
+            </p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" id="auto-layout-graph-btn" class="riso-btn btn-mint">
+              <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              智慧防遮擋自動排列
+            </button>
+            <button type="button" id="open-zone-modal-btn" class="riso-btn btn-yellow">＋ 新增卷數區塊</button>
+            <button type="button" id="open-node-modal-btn" class="riso-btn btn-blue">＋ 新增節點</button>
+            <button type="button" id="open-edge-modal-btn" class="riso-btn btn-pink">＋ 建立連線</button>
+            <button type="button" id="edit-selected-node-btn" class="riso-btn" disabled>編輯節點</button>
+            <button type="button" id="delete-selected-node-btn" class="riso-btn" disabled>刪除節點</button>
+            <button type="button" id="clear-graph-btn" class="riso-btn">清空畫布</button>
+          </div>
+        </div>
+
+        <div class="riso-card-flat" style="padding:10px 14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:#FFFDF9;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; font-size:12px; font-weight:800;">
+            <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:12px; height:12px; border-radius:50%; background:var(--riso-blue); border:2px solid var(--ink-dark); display:inline-block;"></i>小說系列/分卷</span>
+            <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:12px; height:12px; border-radius:50%; background:var(--riso-pink); border:2px solid var(--ink-dark); display:inline-block;"></i>登場角色</span>
+            <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:12px; height:12px; border-radius:50%; background:var(--riso-yellow); border:2px solid var(--ink-dark); display:inline-block;"></i>時間線事件</span>
+            <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:12px; height:12px; border-radius:50%; background:var(--riso-mint); border:2px solid var(--ink-dark); display:inline-block;"></i>勢力 / 伏筆</span>
+          </div>
+          <div id="graph-selection-status" style="font-size:12px; font-weight:800; color:#475569;">
+            提示：畫布隨區塊數量無限延展；點一下關係詞語可直接修改文字
+          </div>
+        </div>
+
+        <div id="graph-wrapper" class="riso-card graph-wrapper">
+          <div id="graph-world" class="graph-world">
+            <div id="graph-zones-layer" class="graph-zones-layer"></div>
+            <svg id="graph-edges-svg" class="graph-edges-svg"></svg>
+            <div id="graph-nodes-layer" class="graph-nodes-layer"></div>
+            <div id="graph-edges-labels-layer" class="graph-edges-labels-layer"></div>
+          </div>
+
+          <div style="position:sticky; bottom:12px; float:right; margin-right:12px; display:inline-flex; align-items:center; gap:4px; background:#FFFDF9; padding:4px 8px; border:2px solid var(--ink-dark); border-radius:10px; box-shadow:2px 2px 0px var(--ink-dark); z-index:60;">
+            <button type="button" id="zoom-out-btn" class="riso-btn btn-sm" style="padding:2px 8px;">－</button>
+            <span id="zoom-level-text" style="font-size:12px; font-weight:900; padding:0 6px;">100%</span>
+            <button type="button" id="zoom-in-btn" class="riso-btn btn-sm" style="padding:2px 8px;">＋</button>
+            <button type="button" id="zoom-reset-btn" class="riso-btn btn-sm" style="padding:2px 8px;">重設</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="riso-card" style="padding:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <h2 style="margin:0; font-size:15px; font-weight:900;">畫布卷數區塊管理（不限數量自動排位）</h2>
+              <button type="button" id="open-zone-modal-btn-2" class="riso-btn btn-sm btn-yellow">＋ 新增區塊</button>
+            </div>
+            <div id="graph-zones-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div class="riso-card" style="padding:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <h2 style="margin:0; font-size:15px; font-weight:900;">關係連線詞語清單（點擊可改字）</h2>
+              <span id="graph-edges-count" style="font-size:11px; font-weight:900; padding:2px 8px; border:1.5px solid var(--ink-dark); border-radius:999px; background:var(--bg-paper);">0 條</span>
+            </div>
+            <div id="graph-edges-list" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 上下兩欄式事件時間軸（自動依時間先後排序＋上欄數線＋下欄詳細事件） -->
+      <section id="tab-timeline" class="tab-section">
+        <div class="riso-card page-banner">
+          <div>
+            <span class="badge-tag" style="background-color:var(--riso-yellow); color:var(--ink-dark);">TIMELINE AXIS</span>
+            <h1 style="margin:0; font-size:22px; font-weight:900;">事件時間軸（自動時間排序數線）</h1>
+            <p style="margin:4px 0 0 0; font-size:13px; color:#475569; font-weight:600;">
+              系統自動解析紀年、月份與日期排序數線；點選數線圓點或「＋ 新增節點」，下欄展開完整事件細節。
+            </p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <select id="timeline-series-filter" class="riso-select" style="width:auto; min-width:140px;"></select>
+            <button type="button" id="toggle-timeline-sort-btn" class="riso-btn btn-sm">排序：由舊到新</button>
+            <button type="button" id="open-timeline-modal-btn" class="riso-btn btn-blue">＋ 新增時間點</button>
+          </div>
+        </div>
+
+        <div class="riso-card timeline-upper-axis-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+            <span style="font-size:13px; font-weight:900;">上欄：自動排序時間數線（點選圓點展開下方事件詳情）</span>
+            <span id="timeline-count-badge" style="font-size:11px; font-weight:800; color:#64748B;">共 0 個時間點</span>
+          </div>
+          <div class="timeline-axis-scroll">
+            <div id="timeline-axis-track" class="timeline-axis-track"></div>
+          </div>
+        </div>
+
+        <div id="timeline-lower-detail-card" class="riso-card" style="padding:20px;"></div>
+      </section>
+
+      <!-- 4. 人物小傳與 TMI 雞毛蒜皮小事 -->
+      <section id="tab-characters" class="tab-section">
+        <div class="riso-card page-banner">
+          <div>
+            <span class="badge-tag" style="background-color:var(--riso-mint);">CHARACTERS & TMI</span>
+            <h1 style="margin:0; font-size:22px; font-weight:900;">人物小傳與 TMI 小事庫</h1>
+            <p style="margin:4px 0 0 0; font-size:13px; color:#475569; font-weight:600;">
+              建立角色檔案後，時間線與關係圖皆可直接勾選或下拉套用；可自由記錄角色的 TMI（Too Much Information）雞毛蒜皮小事。
+            </p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <input id="char-search-input" type="text" class="riso-input" style="width:210px;" placeholder="搜尋角色姓名或 TMI 小事..." />
+            <button type="button" id="open-char-modal-btn" class="riso-btn btn-mint">＋ 新增人物小傳</button>
+          </div>
+        </div>
+
+        <div id="characters-list-grid" class="grid-2"></div>
+      </section>
+
+      <!-- 5. 小說場景整理 -->
+      <section id="tab-scenes" class="tab-section">
+        <div class="riso-card page-banner">
+          <div>
+            <span class="badge-tag" style="background-color:var(--riso-purple);">SCENE ARCHIVE</span>
+            <h1 style="margin:0; font-size:22px; font-weight:900;">小說場景整理</h1>
+            <p style="margin:4px 0 0 0; font-size:13px; color:#475569; font-weight:600;">
+              記錄重要舞台的視覺光影、聲音氣味細節與埋藏伏筆。
+            </p>
+          </div>
+          <button type="button" id="open-scene-modal-btn" class="riso-btn btn-blue">＋ 新增場景卡</button>
+        </div>
+
+        <div id="scenes-list-grid" class="grid-2"></div>
+      </section>
+
+      <!-- 6. 封面製作與提示詞室 -->
+      <section id="tab-cover" class="tab-section">
+        <div class="riso-card page-banner">
+          <div>
+            <span class="badge-tag" style="background-color:var(--riso-pink);">COVER & PROMPT STUDIO</span>
+            <h1 style="margin:0; font-size:22px; font-weight:900;">封面製作與提示詞生成器</h1>
+            <p style="margin:4px 0 0 0; font-size:13px; color:#475569; font-weight:600;">
+              可上傳風格參考圖例生成乾淨中英雙語 AI 繪圖提示詞，並於右側合成封面圖匯出 PNG。
+            </p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="riso-card" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+            <h2 style="margin:0; font-size:16px; font-weight:900;">1. AI 封面繪圖提示詞生成</h2>
+
+            <div>
+              <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">書名</label>
+              <input id="cover-title-input" type="text" class="riso-input" placeholder="輸入書名" />
+            </div>
+
+            <div>
+              <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">副標題 / 作者名（選填）</label>
+              <input id="cover-subtitle-input" type="text" class="riso-input" placeholder="例如：第一卷 / 烤地瓜 著" />
+            </div>
+
+            <div>
+              <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">畫面核心元素與氛圍描述</label>
+              <textarea id="cover-elements-input" rows="3" class="riso-textarea" placeholder="描述畫面核心物件、光影與故事氛圍..."></textarea>
+            </div>
+
+            <div style="padding:10px; border:2px dashed var(--ink-dark); border-radius:12px; background:var(--bg-paper);">
+              <div style="font-size:12px; font-weight:900; color:var(--riso-blue); margin-bottom:4px;">
+                風格參考圖例（建議置入尺寸：600 × 800 px 直式或方形插畫圖例）
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="upload-style-ref-btn" class="riso-btn btn-sm">上傳風格參考圖例</button>
+                <button type="button" id="remove-style-ref-btn" class="riso-btn btn-sm" style="display:none;">移除圖例</button>
+                <input type="file" id="style-ref-file-input" accept="image/*" style="display:none;" />
+              </div>
+              <div id="style-ref-preview-wrap" style="display:none; margin-top:8px;">
+                <img id="style-ref-preview-img" alt="風格參考圖例" style="max-height:130px; border-radius:8px; border:2px solid var(--ink-dark);" />
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                <label style="font-size:12px; font-weight:900;">生成的雙語 AI 提示詞</label>
+                <button type="button" id="copy-prompt-btn" class="riso-btn btn-sm btn-yellow">一鍵複製提示詞</button>
+              </div>
+              <textarea id="cover-prompt-output" rows="6" class="riso-textarea" readonly style="background:#FAF7F0; font-size:12px;"></textarea>
+            </div>
+          </div>
+
+          <div class="riso-card" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+            <h2 style="margin:0; font-size:16px; font-weight:900;">2. 封面底圖上傳與排版匯出</h2>
+            <div style="font-size:12px; font-weight:900; color:var(--riso-pink);">
+              封面底圖建議置入尺寸：800 × 1200 px（直式 2:3 比例）
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" id="upload-cover-bg-btn" class="riso-btn btn-sm btn-blue">上傳生成好的封面底圖</button>
+              <button type="button" id="clear-cover-bg-btn" class="riso-btn btn-sm">清除底圖</button>
+              <input type="file" id="cover-bg-file-input" accept="image/*" style="display:none;" />
+            </div>
+
+            <div class="grid-2" style="gap:8px;">
+              <div>
+                <label style="display:block; font-size:11px; font-weight:900; margin-bottom:2px;">文字顏色</label>
+                <select id="cover-text-color-select" class="riso-select" style="padding:6px;">
+                  <option value="#1E293B">深墨藍（#1E293B）</option>
+                  <option value="#FFFFFF">純白（#FFFFFF）</option>
+                  <option value="#E8A838">芥末暖黃（#E8A838）</option>
+                  <option value="#E84A7F">珊瑚粉（#E84A7F）</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block; font-size:11px; font-weight:900; margin-bottom:2px;">標題位置</label>
+                <select id="cover-text-pos-select" class="riso-select" style="padding:6px;">
+                  <option value="top">上方居中</option>
+                  <option value="center">畫面正中</option>
+                  <option value="bottom">下方居中</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:center; padding:8px; background:var(--bg-paper); border:2px solid var(--ink-dark); border-radius:12px;">
+              <canvas id="cover-preview-canvas" width="400" height="600" style="width:260px; height:390px; border:2px solid var(--ink-dark); border-radius:8px; background:#FFFDF9;"></canvas>
+            </div>
+
+            <button type="button" id="download-cover-png-btn" class="riso-btn btn-mint" style="width:100%;">匯出完整封面 PNG 圖檔（800 × 1200 px）</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       互動彈窗 (Modals)
+       ======================================================================== -->
+  <!-- 1. 系列 / 分卷編輯彈窗 -->
+  <div id="series-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="series-modal-title" style="margin:0; font-size:18px; font-weight:900;">新增系列 / 分卷</h3>
+        <button type="button" class="close-modal-btn riso-btn btn-sm">關閉</button>
+      </div>
+      <form id="series-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="hidden" id="series-id-input" />
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">系列或分卷名稱 *</label>
+          <input id="series-title-input" type="text" class="riso-input" required placeholder="例如：第一卷、第二卷、同世界觀姊妹作" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">屬性 / 題材標籤</label>
+          <input id="series-genre-input" type="text" class="riso-input" placeholder="例如：本篇、姊妹作、番外篇、現代奇幻" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">本卷大綱與核心主線</label>
+          <textarea id="series-summary-input" rows="4" class="riso-textarea" placeholder="簡述本卷劇情主軸..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="close-modal-btn riso-btn">取消</button>
+          <button type="submit" class="riso-btn btn-blue">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. 關係圖：新增 / 編輯卷數區塊彈窗 -->
+  <div id="zone-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="zone-modal-title" style="margin:0; font-size:18px; font-weight:900;">新增卷數區塊</h3>
+        <button type="button" class="close-modal-btn riso-btn btn-sm">關閉</button>
+      </div>
+      <form id="zone-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="hidden" id="zone-id-input" />
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">區塊標題 *</label>
+          <input id="zone-title-input" type="text" class="riso-input" required placeholder="例如：第一卷事件區、跨卷共用區塊、姊妹作客串區" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">區塊底色</label>
+          <select id="zone-color-input" class="riso-select">
+            <option value="rgba(51, 136, 187, 0.10)">孔版天藍淡底</option>
+            <option value="rgba(232, 74, 127, 0.10)">珊瑚粉淡底</option>
+            <option value="rgba(232, 168, 56, 0.12)">芥末暖黃淡底</option>
+            <option value="rgba(74, 155, 127, 0.10)">薄荷綠淡底</option>
+          </select>
+        </div>
+        <div style="padding:8px 10px; border-radius:10px; background:var(--bg-paper); border:1.5px dashed #94A3B8; font-size:12px; color:#475569; font-weight:700;">
+          畫布支援無限延展，無論新增 4 個、5 個或更多區塊，系統都會自動均勻排位並留足防遮擋安全間距。
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="close-modal-btn riso-btn">取消</button>
+          <button type="submit" class="riso-btn btn-yellow">儲存區塊</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. 關係圖：新增 / 編輯節點彈窗 -->
+  <div id="node-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="node-modal-title" style="margin:0; font-size:18px; font-weight:900;">新增關係圖節點</h3>
+        <button type="button" class="close-modal-btn riso-btn btn-sm">關閉</button>
+      </div>
+      <form id="node-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="hidden" id="node-id-input" />
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">節點類別</label>
+          <select id="node-type-select" class="riso-select">
+            <option value="character">登場角色（可從人物小傳下拉選取）</option>
+            <option value="event">時間線事件（可從時間軸下拉選取）</option>
+            <option value="series">小說系列 / 分卷（可從系列列表下拉選取）</option>
+            <option value="faction">自訂勢力 / 關鍵伏筆</option>
+          </select>
+        </div>
+        <div id="node-preset-wrap">
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">從現有資料下拉選取</label>
+          <select id="node-preset-select" class="riso-select"></select>
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">節點顯示名稱 *</label>
+          <input id="node-label-input" type="text" class="riso-input" required placeholder="輸入節點名稱" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">歸屬卷數區塊</label>
+          <select id="node-zone-select" class="riso-select"></select>
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">副標 / 簡短定位</label>
+          <input id="node-sub-input" type="text" class="riso-input" placeholder="例如：核心主角、關鍵事件" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="close-modal-btn riso-btn">取消</button>
+          <button type="submit" class="riso-btn btn-blue">儲存節點</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. 關係圖：建立 / 點一下編輯關係詞語與連線彈窗 -->
+  <div id="edge-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="edge-modal-title" style="margin:0; font-size:18px; font-weight:900;">編輯關係詞語與連線</h3>
+        <button type="button" class="close-modal-btn riso-btn btn-sm">關閉</button>
+      </div>
+      <form id="edge-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="hidden" id="edge-id-input" />
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">關係詞語（例如：陰陽搭檔、親兄妹、跨卷支援） *</label>
+          <input id="edge-label-input" type="text" class="riso-input" required placeholder="輸入關係詞語" />
+        </div>
+        <div class="grid-2">
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">起點節點（箭頭出發）</label>
+            <select id="edge-from-select" class="riso-select"></select>
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">終點節點（箭頭指向）</label>
+            <select id="edge-to-select" class="riso-select"></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">連線色系</label>
+            <select id="edge-color-select" class="riso-select">
+              <option value="#1E293B">深墨藍</option>
+              <option value="#E84A7F">珊瑚粉</option>
+              <option value="#3388BB">孔版天藍</option>
+              <option value="#E8A838">芥末暖黃</option>
+              <option value="#4A9B7F">薄荷綠</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">線條樣式</label>
+            <select id="edge-style-select" class="riso-select">
+              <option value="solid">實線（指向明確）</option>
+              <option value="dashed">虛線</option>
+              <option value="dotted">點線</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px;">
+          <button type="button" id="edge-delete-btn" class="riso-btn btn-pink btn-sm" style="display:none;">刪除此連線</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" class="close-modal-btn riso-btn">取消</button>
+            <button type="submit" class="riso-btn btn-mint">儲存關係詞語</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. 時間軸事件新增 / 編輯彈窗 -->
+  <div id="timeline-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="timeline-modal-title" style="margin:0; font-size:18px; font-weight:900;">新增時間線事件</h3>
+        <button type="button" class="close-modal-btn riso-btn btn-sm">關閉</button>
+      </div>
+      <form id="timeline-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="hidden" id="timeline-id-input" />
+        <div class="grid-2">
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">時間點 / 紀年 *</label>
+            <input id="timeline-era-input" type="text" class="riso-input" required placeholder="例如：2016年、2025年10月6日、2026年3月" />
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">所屬系列 / 分卷</label>
+            <select id="timeline-series-select" class="riso-select"></select>
+          </div>
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">事件標題 *</label>
+          <input id="timeline-title-input" type="text" class="riso-input" required placeholder="輸入事件名稱" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">發生地點</label>
+          <input id="timeline-location-input" type="text" class="riso-input" placeholder="輸入事件發生地點" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">勾選登場角色（從人物小傳直接勾選，不用重打）</label>
+          <div id="timeline-char-checkboxes" class="checkbox-grid"></div>
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">補充角色 / 路人（選填）</label>
+          <input id="timeline-extra-chars-input" type="text" class="riso-input" placeholder="若有未建檔的臨時角色可在此補充" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">事件詳細經過與伏筆筆記</label>
+          <textarea id="timeline-detail-input" rows="4" class="riso-textarea" placeholder="詳述此時間點發生的劇情與影響..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="close-modal-btn riso-btn">取消</button>
+          <button type="submit" class="riso-btn btn-blue">儲存時間點</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. 人物小傳與 TMI 雞毛蒜皮小事編輯彈窗 -->
+  <div id="char-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="char-modal-title" style="margin:0; font-size:18px; font-weight:900;">新增人物小傳</h3>
+        <button type="button" class="close-modal-btn riso-btn btn-sm">關閉</button>
+      </div>
+      <form id="char-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="hidden" id="char-id-input" />
+        <div class="grid-2">
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">角色姓名 *</label>
+            <input id="char-name-input" type="text" class="riso-input" required placeholder="輸入角色姓名" />
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">主要登場系列 / 分卷</label>
+            <select id="char-series-select" class="riso-select"></select>
+          </div>
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">身分定位 / 職業</label>
+          <input id="char-role-input" type="text" class="riso-input" placeholder="輸入角色身分或職業" />
+        </div>
+
+        <div style="padding:10px; border:2px dashed var(--ink-dark); border-radius:10px; background:var(--bg-paper);">
+          <div style="font-size:12px; font-weight:900; color:var(--riso-blue); margin-bottom:4px;">
+            建議置入尺寸：400 × 500 px（直式 4:5 比例，無圖時保持空白框）
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" id="upload-char-img-btn" class="riso-btn btn-sm">選取角色圖片</button>
+            <button type="button" id="remove-char-img-btn" class="riso-btn btn-sm" style="display:none;">移除圖片</button>
+            <input type="file" id="char-img-file-input" accept="image/*" style="display:none;" />
+          </div>
+          <div id="char-img-preview-wrap" style="display:none; margin-top:8px;">
+            <img id="char-img-preview" alt="角色預覽" style="width:96px; height:120px; object-fit:cover; border-radius:8px; border:2px solid var(--ink-dark);" />
+          </div>
+        </div>
+
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">人物背景小傳與核心性格</label>
+          <textarea id="char-bio-input" rows="3" class="riso-textarea" placeholder="角色生平、核心執念或性格特質..."></textarea>
+        </div>
+
+        <div style="padding:10px; border:2px solid var(--ink-dark); border-radius:10px; background:#FFF8EB;">
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">
+            TMI 雞毛蒜皮小事（Too Much Information：不知道也沒關係的冷知識）
+          </label>
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <input id="char-tmi-new-input" type="text" class="riso-input" placeholder="例如：怕高、愛吃布丁、睡覺會踢被子..." />
+            <button type="button" id="add-char-tmi-btn" class="riso-btn btn-yellow btn-sm" style="white-space:nowrap;">＋ 加入小事</button>
+          </div>
+          <div id="char-tmi-tags-container" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="close-modal-btn riso-btn">取消</button>
+          <button type="submit" class="riso-btn btn-mint">儲存人物小傳</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. 小說場景編輯彈窗 -->
+  <div id="scene-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="scene-modal-title" style="margin:0; font-size:18px; font-weight:900;">新增小說場景</h3>
+        <button type="button" class="close-modal-btn riso-btn btn-sm">關閉</button>
+      </div>
+      <form id="scene-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="hidden" id="scene-id-input" />
+        <div class="grid-2">
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">場景名稱 *</label>
+            <input id="scene-name-input" type="text" class="riso-input" required placeholder="輸入場景名稱" />
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">所屬系列 / 分卷</label>
+            <select id="scene-series-select" class="riso-select"></select>
+          </div>
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">視覺與空間氛圍</label>
+          <textarea id="scene-visual-input" rows="2" class="riso-textarea" placeholder="建築擺設、光影色調、物件細節..."></textarea>
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">聲音 / 氣味 / 觸覺感官素材</label>
+          <input id="scene-sensory-input" type="text" class="riso-input" placeholder="光影、氣味、聲響或觸感細節" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:900; margin-bottom:4px;">劇情功能與伏筆</label>
+          <textarea id="scene-plot-input" rows="2" class="riso-textarea" placeholder="在此發生的關鍵事件或伏筆..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="close-modal-btn riso-btn">取消</button>
+          <button type="submit" class="riso-btn btn-blue">儲存場景</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. 通用輸入 / 確認對話框 -->
+  <div id="dialog-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:420px;">
+      <h3 id="dialog-title" style="margin:0 0 8px 0; font-size:18px; font-weight:900;">確認操作</h3>
+      <p id="dialog-message" style="margin:0 0 12px 0; font-size:13px; font-weight:600; color:#475569;"></p>
+      <div id="dialog-input-wrap" style="display:none; margin-bottom:14px;">
+        <input id="dialog-text-input" type="text" class="riso-input" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="dialog-cancel-btn" class="riso-btn">取消</button>
+        <button type="button" id="dialog-confirm-btn" class="riso-btn btn-pink">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box" class="toast-box"></div>
+
+  <script>
+    /* ==========================================================================
+       狀態儲存、預設紫地瓜與火苗插畫 SVG、獨立檔案庫與姊妹作群組管理
+       ========================================================================== */
+    const STORAGE_KEY = 'sweet_potato_novel_workspaces_v5';
+
+    const DEFAULT_AVATAR_SVG = `
+      <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="72" fill="#C084FC"/>
+        <rect y="72" width="120" height="48" fill="#E8C547"/>
+        <path d="M78 14 C94 22, 92 52, 74 84 C58 106, 36 106, 30 92 C24 76, 34 42, 54 22 C64 12, 72 11, 78 14 Z" fill="#F2BE5C" stroke="#1E293B" stroke-width="3.5"/>
+        <path d="M33 56 C48 62, 68 62, 82 54 C79 72, 70 92, 56 100 C42 106, 32 98, 29 86 C27 76, 29 65, 33 56 Z" fill="#A879E8" stroke="#1E293B" stroke-width="3.5"/>
+        <circle cx="44" cy="70" r="2.2" fill="#1E293B"/><circle cx="58" cy="74" r="2.2" fill="#1E293B"/>
+        <circle cx="70" cy="68" r="2.2" fill="#1E293B"/><circle cx="48" cy="86" r="2.2" fill="#1E293B"/>
+        <circle cx="62" cy="88" r="2.2" fill="#1E293B"/>
+        <circle cx="56" cy="36" r="2.6" fill="#1E293B"/><circle cx="69" cy="40" r="2.6" fill="#1E293B"/>
+        <ellipse cx="63" cy="36" rx="4" ry="2.2" fill="#E87A64"/>
+        <path d="M60 41 Q63 44 65 41" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/>
+        <path d="M92 56 C98 68, 102 84, 86 98 C72 108, 56 108, 55 100 C54 94, 68 88, 78 78 C86 70, 88 62, 92 56 Z" fill="#F28D52" stroke="#1E293B" stroke-width="3.5"/>
+        <circle cx="83" cy="84" r="2" fill="#1E293B"/><circle cx="89" cy="84" r="2" fill="#1E293B"/>
+        <path d="M84 88 Q86 90 88 88" fill="none" stroke="#1E293B" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    function getDefaultZones() {
+      return [
+        { id: 'zone_1', title: '第一卷區塊', x: 24, y: 24, w: 390, h: 720, color: 'rgba(51, 136, 187, 0.10)' },
+        { id: 'zone_shared', title: '跨卷共用區塊', x: 444, y: 24, w: 390, h: 720, color: 'rgba(232, 74, 127, 0.08)' },
+        { id: 'zone_2', title: '第二卷區塊', x: 864, y: 24, w: 390, h: 720, color: 'rgba(232, 168, 56, 0.12)' }
+      ];
+    }
+
+    function createEmptyWorkspace(id, name, universeTag = '') {
+      return {
+        id: id || ('ws_' + Date.now()),
+        name: name || '未命名作品檔案庫',
+        universeTag: universeTag || '',
+        series: [],
+        characters: [],
+        timeline: [],
+        scenes: [],
+        graph: {
+          zones: getDefaultZones(),
+          nodes: [],
+          edges: []
+        },
+        cover: {
+          title: name || '',
+          subtitle: '',
+          elements: '',
+          styleRefData: '',
+          bgData: '',
+          textColor: '#1E293B',
+          textPos: 'top'
+        }
+      };
+    }
+
+    let rootState = {
+      brandName: '烤地瓜個人使用',
+      avatarData: '',
+      activeWorkspaceId: '',
+      workspaces: []
+    };
+
+    let currentTab = 'series';
+    let timelineSortOrder = 'asc';
+    let selectedTimelineId = null;
+    let selectedNodeId = null;
+    let selectedEdgeId = null;
+    let graphZoom = 1;
+    let tempCharImgData = '';
+    let tempCharTmiList = [];
+
+    function loadRootState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.workspaces) && parsed.workspaces.length > 0) {
+            rootState = parsed;
+            if (!rootState.workspaces.some(w => w.id === rootState.activeWorkspaceId)) {
+              rootState.activeWorkspaceId = rootState.workspaces[0].id;
+            }
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('讀取本機資料失敗:', e);
+      }
+      const initialWs = createEmptyWorkspace('ws_default', '我的第一部作品');
+      rootState = {
+        brandName: '烤地瓜個人使用',
+        avatarData: '',
+        activeWorkspaceId: initialWs.id,
+        workspaces: [initialWs]
+      };
+      saveRootState();
+    }
+
+    function saveRootState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rootState));
+      } catch (e) {
+        showToast('儲存空間已滿，建議先匯出 JSON 備份或減少大圖');
+      }
+    }
+
+    function getActiveWs() {
+      let ws = rootState.workspaces.find(w => w.id === rootState.activeWorkspaceId);
+      if (!ws) {
+        ws = createEmptyWorkspace('ws_' + Date.now(), '未命名作品');
+        rootState.workspaces.push(ws);
+        rootState.activeWorkspaceId = ws.id;
+      }
+      if (!ws.graph) ws.graph = { zones: getDefaultZones(), nodes: [], edges: [] };
+      if (!Array.isArray(ws.graph.zones)) ws.graph.zones = [];
+      if (!Array.isArray(ws.graph.nodes)) ws.graph.nodes = [];
+      if (!Array.isArray(ws.graph.edges)) ws.graph.edges = [];
+      if (!ws.cover) ws.cover = { title: '', subtitle: '', elements: '', styleRefData: '', bgData: '', textColor: '#1E293B', textPos: 'top' };
+      return ws;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.remove('show'), 2600);
+    }
+
+    function compressImageFile(file, maxWidth, maxHeight, callback) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          const ratio = Math.min(maxWidth / w, maxHeight / h, 1);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openDialog({ title, message, showInput = false, defaultValue = '', confirmText = '確定', onConfirm }) {
+      const modal = document.getElementById('dialog-modal');
+      const titleEl = document.getElementById('dialog-title');
+      const msgEl = document.getElementById('dialog-message');
+      const inputWrap = document.getElementById('dialog-input-wrap');
+      const textInput = document.getElementById('dialog-text-input');
+      const cancelBtn = document.getElementById('dialog-cancel-btn');
+      const confirmBtn = document.getElementById('dialog-confirm-btn');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      if (showInput) {
+        inputWrap.style.display = 'block';
+        textInput.value = defaultValue;
+      } else {
+        inputWrap.style.display = 'none';
+        textInput.value = '';
+      }
+      confirmBtn.textContent = confirmText;
+
+      const close = () => modal.classList.remove('open');
+      cancelBtn.onclick = close;
+      confirmBtn.onclick = () => {
+        const val = textInput.value.trim();
+        close();
+        if (onConfirm) onConfirm(val);
+      };
+
+      modal.classList.add('open');
+      if (showInput) {
+        setTimeout(() => {
+          textInput.focus();
+          textInput.select();
+        }, 50);
+      }
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    }
+
+    /* ==========================================================================
+       時間解析與自動排序引擎
+       ========================================================================== */
+    function parseTimelineDateScore(eraStr) {
+      if (!eraStr || typeof eraStr !== 'string') return Number.MAX_SAFE_INTEGER;
+      const s = eraStr.trim();
+
+      let year = null;
+      const rocMatch = s.match(/(?:民國|民)\s*(\d+)\s*年?/);
+      if (rocMatch) {
+        year = parseInt(rocMatch[1], 10) + 1911;
+      } else {
+        const adMatch = s.match(/(\d{3,4})\s*(?:年|\/|-|\.)/);
+        if (adMatch) {
+          year = parseInt(adMatch[1], 10);
+        } else {
+          const anyNum = s.match(/(\d+)/);
+          if (anyNum) year = parseInt(anyNum[1], 10);
+        }
+      }
+
+      if (year === null || Number.isNaN(year)) {
+        return Number.MAX_SAFE_INTEGER;
+      }
+
+      let month = 1;
+      const monthMatch = s.match(/(?:年|\/|-|\.)\s*(\d{1,2})\s*(?:月|\/|-|\.)?/);
+      if (monthMatch) {
+        month = Math.max(1, Math.min(12, parseInt(monthMatch[1], 10)));
+      } else if (s.includes('春') || s.includes('Q1') || s.includes('第一季')) {
+        month = 3;
+      } else if (s.includes('夏') || s.includes('Q2') || s.includes('第二季')) {
+        month = 6;
+      } else if (s.includes('秋') || s.includes('Q3') || s.includes('第三季')) {
+        month = 9;
+      } else if (s.includes('冬') || s.includes('Q4') || s.includes('第四季')) {
+        month = 12;
+      }
+
+      let day = 1;
+      const dayMatch = s.match(/月\s*(\d{1,2})\s*日?/) || s.match(/\d{4}[\/\-]\d{1,2}[\/\-](\d{1,2})/);
+      if (dayMatch) {
+        day = Math.max(1, Math.min(31, parseInt(dayMatch[1], 10)));
+      }
+
+      let subOrder = 0;
+      const subMatch = s.match(/(?:第|幕|話|章)\s*(\d+)/);
+      if (subMatch) {
+        subOrder = parseInt(subMatch[1], 10);
+      }
+
+      return year * 1000000 + month * 10000 + day * 100 + subOrder;
+    }
+
+    function getSortedTimelineEvents(ws) {
+      const copy = [...ws.timeline];
+      copy.sort((a, b) => {
+        const scoreA = parseTimelineDateScore(a.era);
+        const scoreB = parseTimelineDateScore(b.era);
+        if (scoreA !== scoreB) {
+          return timelineSortOrder === 'asc' ? scoreA - scoreB : scoreB - scoreA;
+        }
+        return (a.era || '').localeCompare(b.era || '', 'zh-Hant');
+      });
+      return copy;
+    }
+
+    /* ==========================================================================
+       智慧防遮擋自動排版演算法＋動態無限延展畫布（徹底解決第 4 區塊限制）
+       ========================================================================== */
+    function updateGraphWorldBounds(ws) {
+      const worldEl = document.getElementById('graph-world');
+      if (!worldEl) return;
+
+      let maxX = 1240;
+      let maxY = 780;
+
+      ws.graph.zones.forEach(z => {
+        maxX = Math.max(maxX, (z.x || 0) + (z.w || 390) + 60);
+        maxY = Math.max(maxY, (z.y || 0) + (z.h || 720) + 60);
+      });
+
+      ws.graph.nodes.forEach(n => {
+        maxX = Math.max(maxX, (n.x || 0) + 220);
+        maxY = Math.max(maxY, (n.y || 0) + 140);
+      });
+
+      worldEl.style.width = maxX + 'px';
+      worldEl.style.height = maxY + 'px';
+    }
+
+    function autoLayoutGraph(ws, showNotify = false) {
+      const zones = ws.graph.zones;
+      const zoneGap = 32;
+      const zoneWidth = 410; // 寬敞雙欄區塊寬度，可容納兩欄節點與中間連線標籤空間
+      const colLeftOffset = 20;
+      const colRightOffset = 224;
+      const topHeaderSpace = 66; // 預留區塊標題高度，絕不遮擋第一個節點
+      const rowStepY = 136; // 加大垂直間距，為連線詞語標籤留出呼吸空間
+
+      const zoneNodeCounts = {};
+      zones.forEach(z => { zoneNodeCounts[z.id] = 0; });
+      let unassignedCount = 0;
+      ws.graph.nodes.forEach(n => {
+        if (n.zoneId && zoneNodeCounts[n.zoneId] !== undefined) {
+          zoneNodeCounts[n.zoneId] += 1;
+        } else {
+          unassignedCount += 1;
+        }
+      });
+
+      const maxRows = Math.max(
+        4,
+        ...zones.map(z => Math.ceil((zoneNodeCounts[z.id] || 0) / 2)),
+        Math.ceil(unassignedCount / 5)
+      );
+      const computedZoneHeight = Math.max(680, topHeaderSpace + maxRows * rowStepY + 36);
+
+      // 橫向排列所有卷數區塊（不限 3 個，4 個、5 個以上皆向右側無限延展）
+      zones.forEach((z, idx) => {
+        z.x = 24 + idx * (zoneWidth + zoneGap);
+        z.y = 24;
+        z.w = zoneWidth;
+        z.h = computedZoneHeight;
+      });
+
+      const perZoneIndex = {};
+      zones.forEach(z => { perZoneIndex[z.id] = 0; });
+      let freeIndex = 0;
+
+      ws.graph.nodes.forEach(node => {
+        if (node.zoneId && zones.some(z => z.id === node.zoneId)) {
+          const z = zones.find(item => item.id === node.zoneId);
+          const idx = perZoneIndex[z.id]++;
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          // 右欄微幅下移 28px 形成錯落布局，避免水平連線標籤直接壓在相鄰節點上
+          const staggerY = col === 1 ? 28 : 0;
+          node.x = z.x + (col === 0 ? colLeftOffset : colRightOffset);
+          node.y = z.y + topHeaderSpace + row * rowStepY + staggerY;
+        } else {
+          const startY = zones.length > 0 ? (24 + computedZoneHeight + 36) : 36;
+          const idx = freeIndex++;
+          const col = idx % 6;
+          const row = Math.floor(idx / 6);
+          node.x = 28 + col * 204;
+          node.y = startY + row * rowStepY;
+        }
+      });
+
+      updateGraphWorldBounds(ws);
+      saveRootState();
+      if (showNotify) {
+        showToast('已完成智慧防遮擋自動排版');
+      }
+    }
+
+    /* ==========================================================================
+       側邊欄與各分頁渲染
+       ========================================================================== */
+    function renderSidebarHeaderAndWorkspaces() {
+      document.getElementById('brand-title-text').textContent = rootState.brandName || '烤地瓜個人使用';
+      const avatarDisplay = document.getElementById('avatar-display');
+      if (rootState.avatarData) {
+        avatarDisplay.innerHTML = `<img src="${rootState.avatarData}" alt="個人頭像" />`;
+      } else {
+        avatarDisplay.innerHTML = DEFAULT_AVATAR_SVG;
+      }
+
+      const ws = getActiveWs();
+      const select = document.getElementById('workspace-select');
+      const badge = document.getElementById('workspace-count-badge');
+      const universeBadge = document.getElementById('workspace-universe-badge');
+
+      badge.textContent = `${rootState.workspaces.length} 份`;
+      select.innerHTML = rootState.workspaces.map(w => {
+        const tagPart = w.universeTag ? `〔${w.universeTag}〕` : '';
+        return `<option value="${w.id}" ${w.id === rootState.activeWorkspaceId ? 'selected' : ''}>${escapeHtml(tagPart + w.name)}</option>`;
+      }).join('');
+
+      universeBadge.textContent = ws.universeTag
+        ? `群組：${ws.universeTag}`
+        : '未設定姊妹作群組';
+    }
+
+    function renderAllTabs() {
+      renderSidebarHeaderAndWorkspaces();
+      renderSeriesTab();
+      renderGraphTab();
+      renderTimelineTab();
+      renderCharactersTab();
+      renderScenesTab();
+      renderCoverTab();
+    }
+
+    /* 1. 系列與分卷管理 */
+    function renderSeriesTab() {
+      const ws = getActiveWs();
+      const grid = document.getElementById('series-list-grid');
+      const focusFilter = document.getElementById('series-focus-filter');
+      const currentFocus = focusFilter.value || 'all';
+
+      focusFilter.innerHTML = `<option value="all">檢視全部分卷（${ws.series.length}）</option>` +
+        ws.series.map(s => `<option value="${s.id}" ${s.id === currentFocus ? 'selected' : ''}>聚焦：${escapeHtml(s.title)}</option>`).join('');
+
+      const list = currentFocus === 'all'
+        ? ws.series
+        : ws.series.filter(s => s.id === currentFocus);
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="riso-card" style="grid-column:1/-1; padding:28px; text-align:center;">
+            <div style="font-size:15px; font-weight:900; margin-bottom:6px;">目前檔案庫「${escapeHtml(ws.name)}」尚未建立系列或分卷</div>
+            <div style="font-size:13px; color:#64748B; margin-bottom:14px;">點擊右上角「新增系列 / 分卷」，建立例如第 1 卷、第 2 卷或同世界觀姊妹作分卷。</div>
+            <button type="button" onclick="openSeriesModal()" class="riso-btn btn-blue">＋ 建立第一個分卷</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map(s => {
+        const evCount = ws.timeline.filter(t => t.seriesId === s.id).length;
+        const chCount = ws.characters.filter(c => c.seriesId === s.id).length;
+        const scCount = ws.scenes.filter(sc => sc.seriesId === s.id).length;
+        return `
+          <div class="riso-card" style="padding:16px; display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span style="padding:3px 10px; border:2px solid var(--ink-dark); border-radius:8px; background:var(--riso-yellow); font-size:11px; font-weight:900;">
+                ${escapeHtml(s.genre || '未分類題材')}
+              </span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" onclick="openSeriesModal('${s.id}')" class="riso-btn btn-sm">編輯</button>
+                <button type="button" onclick="deleteSeries('${s.id}')" class="riso-btn btn-sm btn-pink">刪除</button>
+              </div>
+            </div>
+            <h3 style="margin:0; font-size:18px; font-weight:900;">${escapeHtml(s.title)}</h3>
+            <p style="margin:0; font-size:13px; color:#475569; white-space:pre-line; flex:1;">${escapeHtml(s.summary || '尚無簡介')}</p>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; border-top:1.5px dashed #CBD5E1; padding-top:8px; font-size:11px; font-weight:800;">
+              <span style="padding:2px 8px; border:1.5px solid var(--ink-dark); border-radius:6px; background:var(--bg-paper);">時間點 ${evCount}</span>
+              <span style="padding:2px 8px; border:1.5px solid var(--ink-dark); border-radius:6px; background:var(--bg-paper);">角色 ${chCount}</span>
+              <span style="padding:2px 8px; border:1.5px solid var(--ink-dark); border-radius:6px; background:var(--bg-paper);">場景 ${scCount}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.openSeriesModal = function(id = null) {
+      const ws = getActiveWs();
+      const modal = document.getElementById('series-modal');
+      const titleEl = document.getElementById('series-modal-title');
+      const idInput = document.getElementById('series-id-input');
+      const nameInput = document.getElementById('series-title-input');
+      const genreInput = document.getElementById('series-genre-input');
+      const sumInput = document.getElementById('series-summary-input');
+
+      if (id) {
+        const item = ws.series.find(s => s.id === id);
+        if (!item) return;
+        titleEl.textContent = '編輯系列 / 分卷';
+        idInput.value = item.id;
+        nameInput.value = item.title;
+        genreInput.value = item.genre || '';
+        sumInput.value = item.summary || '';
+      } else {
+        titleEl.textContent = '新增系列 / 分卷';
+        idInput.value = '';
+        nameInput.value = '';
+        genreInput.value = '';
+        sumInput.value = '';
+      }
+      modal.classList.add('open');
+    };
+
+    window.deleteSeries = function(id) {
+      openDialog({
+        title: '刪除系列 / 分卷',
+        message: '確定要刪除此分卷嗎？（已建立的時間線與角色資料仍會保留）',
+        confirmText: '刪除',
+        onConfirm: () => {
+          const ws = getActiveWs();
+          ws.series = ws.series.filter(s => s.id !== id);
+          saveRootState();
+          renderAllTabs();
+          showToast('已刪除分卷');
+        }
+      });
+    };
+
+    /* 2. 系列與角色關係圖（無限延展＋智慧防遮擋＋高對比粗箭頭） */
+    function renderGraphTab() {
+      const ws = getActiveWs();
+      updateGraphWorldBounds(ws);
+
+      const zonesLayer = document.getElementById('graph-zones-layer');
+      const nodesLayer = document.getElementById('graph-nodes-layer');
+      const zonesList = document.getElementById('graph-zones-list');
+
+      const editNodeBtn = document.getElementById('edit-selected-node-btn');
+      const delNodeBtn = document.getElementById('delete-selected-node-btn');
+      const statusText = document.getElementById('graph-selection-status');
+
+      const selectedNode = ws.graph.nodes.find(n => n.id === selectedNodeId);
+      if (selectedNode) {
+        editNodeBtn.disabled = false;
+        delNodeBtn.disabled = false;
+        statusText.textContent = `目前選取節點：「${selectedNode.label}」（可拖曳微調、編輯或按 Delete 刪除）`;
+      } else {
+        editNodeBtn.disabled = true;
+        delNodeBtn.disabled = true;
+        statusText.textContent = '提示：畫布隨區塊數量無限延展；點一下關係詞語可直接修改文字';
+      }
+
+      zonesLayer.innerHTML = ws.graph.zones.map(z => `
+        <div class="graph-zone-box" style="left:${z.x}px; top:${z.y}px; width:${z.w}px; height:${z.h}px; background:${escapeHtml(z.color || 'rgba(51,136,187,0.08)')};">
+          <span class="zone-title-pill">
+            <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+            ${escapeHtml(z.title)}
+          </span>
+        </div>
+      `).join('');
+
+      zonesList.innerHTML = ws.graph.zones.length === 0
+        ? `<div style="font-size:12px; color:#64748B;">尚無區塊，可點擊「＋ 新增區塊」建立卷數分區。</div>`
+        : ws.graph.zones.map(z => `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border:1.5px solid var(--ink-dark); border-radius:8px; background:var(--bg-paper);">
+            <span style="font-size:12px; font-weight:800;">${escapeHtml(z.title)}</span>
+            <div style="display:flex; gap:4px;">
+              <button type="button" onclick="openZoneModal('${z.id}')" class="riso-btn btn-sm">編輯</button>
+              <button type="button" onclick="deleteZone('${z.id}')" class="riso-btn btn-sm btn-pink">刪除</button>
+            </div>
+          </div>
+        `).join('');
+
+      const typeNames = {
+        series: '系列/分卷',
+        character: '角色',
+        event: '事件',
+        faction: '勢力/伏筆'
+      };
+      const typeClass = {
+        series: 'node-series',
+        character: 'node-character',
+        event: 'node-event',
+        faction: 'node-faction'
+      };
+
+      nodesLayer.innerHTML = ws.graph.nodes.map(node => {
+        const isSel = node.id === selectedNodeId;
+        const zone = ws.graph.zones.find(z => z.id === node.zoneId);
+        return `
+          <div
+            data-node-id="${node.id}"
+            style="left:${node.x}px; top:${node.y}px;"
+            class="graph-node-item ${typeClass[node.type] || 'node-character'} ${isSel ? 'node-selected' : ''}"
+          >
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:2px;">
+              <span style="font-size:10px; font-weight:900; opacity:0.9;">${typeNames[node.type] || '節點'}</span>
+              ${zone ? `<span style="font-size:9px; padding:0 5px; border-radius:4px; background:rgba(255,255,255,0.25); font-weight:800; max-width:92px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(zone.title)}</span>` : ''}
+            </div>
+            <div style="font-size:14px; font-weight:900; line-height:1.25; word-break:break-word;">${escapeHtml(node.label)}</div>
+            ${node.sub ? `<div style="font-size:11px; opacity:0.92; margin-top:3px; line-height:1.2;">${escapeHtml(node.sub)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      nodesLayer.querySelectorAll('.graph-node-item').forEach(el => {
+        const nodeId = el.dataset.nodeId;
+        const onPointerDown = (ev) => {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          ev.stopPropagation();
+          selectedNodeId = nodeId;
+          selectedEdgeId = null;
+
+          const node = ws.graph.nodes.find(n => n.id === nodeId);
+          if (!node) return;
+
+          const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+          const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+          const startNodeX = node.x;
+          const startNodeY = node.y;
+
+          nodesLayer.querySelectorAll('.graph-node-item').forEach(item => {
+            item.classList.toggle('node-selected', item.dataset.nodeId === nodeId);
+          });
+          document.getElementById('edit-selected-node-btn').disabled = false;
+          document.getElementById('delete-selected-node-btn').disabled = false;
+          document.getElementById('graph-selection-status').textContent = `目前選取節點：「${node.label}」`;
+
+          const onMove = (moveEv) => {
+            const mx = moveEv.touches ? moveEv.touches[0].clientX : moveEv.clientX;
+            const my = moveEv.touches ? moveEv.touches[0].clientY : moveEv.clientY;
+            const dx = (mx - clientX) / graphZoom;
+            const dy = (my - clientY) / graphZoom;
+            // 不設右側與下方上限，允許自由拖曳至第 4、5 個以上區塊
+            node.x = Math.max(12, Math.round(startNodeX + dx));
+            node.y = Math.max(12, Math.round(startNodeY + dy));
+            el.style.left = node.x + 'px';
+            el.style.top = node.y + 'px';
+            updateGraphWorldBounds(ws);
+            renderGraphEdgesOnly();
+          };
+
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            window.removeEventListener('touchmove', onMove);
+            window.removeEventListener('touchend', onUp);
+            saveRootState();
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+          window.addEventListener('touchmove', onMove, { passive: false });
+          window.addEventListener('touchend', onUp);
+        };
+
+        el.addEventListener('mousedown', onPointerDown);
+        el.addEventListener('touchstart', onPointerDown, { passive: false });
+        el.addEventListener('dblclick', (ev) => {
+          ev.stopPropagation();
+          openNodeModal(nodeId);
+        });
+      });
+
+      renderGraphEdgesOnly();
+    }
+
+    // 計算節點矩形邊緣交點，讓高對比粗箭頭精準停在目標卡片邊框外緣，不被卡片蓋住
+    function getRectIntersection(cx, cy, tx, ty, halfW, halfH) {
+      const dx = tx - cx;
+      const dy = ty - cy;
+      if (dx === 0 && dy === 0) return { x: cx, y: cy };
+      const scaleX = Math.abs(dx) > 0 ? halfW / Math.abs(dx) : Infinity;
+      const scaleY = Math.abs(dy) > 0 ? halfH / Math.abs(dy) : Infinity;
+      const scale = Math.min(scaleX, scaleY);
+      return {
+        x: cx + dx * scale,
+        y: cy + dy * scale
+      };
+    }
+
+    function renderGraphEdgesOnly() {
+      const ws = getActiveWs();
+      const svgLayer = document.getElementById('graph-edges-svg');
+      const labelsLayer = document.getElementById('graph-edges-labels-layer');
+      const listEl = document.getElementById('graph-edges-list');
+      const countBadge = document.getElementById('graph-edges-count');
+
+      countBadge.textContent = `${ws.graph.edges.length} 條`;
+
+      // 高對比加粗箭頭定義（帶白色外光暈與深色粗填滿，指向非常明顯）
+      let svgHtml = `
+        <defs>
+          <marker id="riso-arrow-bold" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="11" markerHeight="11" orient="auto">
+            <path d="M 1 2 L 14 8 L 1 14 L 4.5 8 Z" fill="#1E293B" stroke="#FFFDF9" stroke-width="1.4" stroke-linejoin="round" />
+          </marker>
+          <marker id="riso-arrow-selected" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="12" markerHeight="12" orient="auto">
+            <path d="M 1 2 L 14 8 L 1 14 L 4.5 8 Z" fill="#4A9B7F" stroke="#1E293B" stroke-width="1.4" stroke-linejoin="round" />
+          </marker>
+        </defs>
+      `;
+
+      // 統計同對節點之間是否有多條連線，以計算弧度偏移避免重疊
+      const pairTotals = {};
+      ws.graph.edges.forEach(e => {
+        const key = [e.from, e.to].sort().join('__');
+        pairTotals[key] = (pairTotals[key] || 0) + 1;
+      });
+      const pairSeen = {};
+
+      // 記錄已放置的標籤矩形，進行碰撞避讓微調，確保不遮擋節點與其他標籤
+      const occupiedBoxes = ws.graph.nodes.map(n => ({
+        x1: n.x - 6,
+        y1: n.y - 6,
+        x2: n.x + 170,
+        y2: n.y + 80
+      }));
+
+      let labelsHtml = '';
+      let listHtml = '';
+
+      ws.graph.edges.forEach(edge => {
+        const fromNode = ws.graph.nodes.find(n => n.id === edge.from);
+        const toNode = ws.graph.nodes.find(n => n.id === edge.to);
+        if (!fromNode || !toNode) return;
+
+        const c1x = fromNode.x + 82;
+        const c1y = fromNode.y + 38;
+        const c2x = toNode.x + 82;
+        const c2y = toNode.y + 38;
+
+        const pairKey = [edge.from, edge.to].sort().join('__');
+        const totalInPair = pairTotals[pairKey] || 1;
+        const idxInPair = pairSeen[pairKey] || 0;
+        pairSeen[pairKey] = idxInPair + 1;
+
+        const dx = c2x - c1x;
+        const dy = c2y - c1y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const nx = -dy / dist;
+        const ny = dx / dist;
+
+        // 計算貝茲曲線弧度偏移（即使單條跨區長連線也給微幅弧度，視覺更清晰不與水平文字重疊）
+        let curveOffset = 0;
+        if (totalInPair > 1) {
+          const step = 44;
+          curveOffset = (idxInPair - (totalInPair - 1) / 2) * step;
+        } else if (dist > 280) {
+          curveOffset = -22;
+        }
+
+        const ctrlX = (c1x + c2x) / 2 + nx * curveOffset;
+        const ctrlY = (c1y + c2y) / 2 + ny * curveOffset;
+
+        // 精準計算箭頭起訖端點於節點矩形外緣，讓粗箭頭完整露出來
+        const startPt = getRectIntersection(c1x, c1y, ctrlX, ctrlY, 84, 40);
+        const endPt = getRectIntersection(c2x, c2y, ctrlX, ctrlY, 86, 42);
+
+        const isSel = edge.id === selectedEdgeId;
+        const stroke = isSel ? '#4A9B7F' : (edge.color || '#1E293B');
+        const dash = edge.style === 'dashed' ? 'stroke-dasharray="7,5"' : (edge.style === 'dotted' ? 'stroke-dasharray="2.5,5"' : '');
+        const markerId = isSel ? 'url(#riso-arrow-selected)' : 'url(#riso-arrow-bold)';
+
+        const pathD = `M ${startPt.x.toFixed(1)} ${startPt.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)}`;
+        svgHtml += `<path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${isSel ? '3.6' : '2.8'}" ${dash} marker-end="${markerId}" />`;
+
+        // 二次貝茲曲線中點 (t=0.5)
+        let lx = 0.25 * startPt.x + 0.5 * ctrlX + 0.25 * endPt.x;
+        let ly = 0.25 * startPt.y + 0.5 * ctrlY + 0.25 * endPt.y;
+
+        // 防遮擋碰撞避讓：若標籤位置壓到任何節點或其他標籤，自動上下微調避開
+        const labelHalfW = Math.max(46, (edge.label.length * 7) + 18);
+        const labelHalfH = 16;
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const hit = occupiedBoxes.some(box =>
+            !(lx + labelHalfW < box.x1 || lx - labelHalfW > box.x2 || ly + labelHalfH < box.y1 || ly - labelHalfH > box.y2)
+          );
+          if (!hit) break;
+          const dir = attempt % 2 === 0 ? -1 : 1;
+          const mag = Math.ceil((attempt + 1) / 2) * 28;
+          ly += dir * mag;
+        }
+        occupiedBoxes.push({
+          x1: lx - labelHalfW,
+          y1: ly - labelHalfH,
+          x2: lx + labelHalfW,
+          y2: ly + labelHalfH
+        });
+
+        labelsHtml += `
+          <button
+            type="button"
+            data-edge-id="${edge.id}"
+            style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;"
+            class="edge-label-pill ${isSel ? 'edge-selected' : ''}"
+            title="點一下修改「${escapeHtml(edge.label)}」"
+          >
+            <span>${escapeHtml(edge.label)}</span>
+            <svg class="icon-svg" style="width:11px; height:11px; color:#3388BB;" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+        `;
+
+        listHtml += `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border:1.5px solid var(--ink-dark); border-radius:8px; background:var(--bg-paper);">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:12px; font-weight:900; color:var(--ink-dark);">${escapeHtml(edge.label)}</div>
+              <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(fromNode.label)} → ${escapeHtml(toNode.label)}</div>
+            </div>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button type="button" onclick="openEdgeModal('${edge.id}')" class="riso-btn btn-sm btn-yellow">改詞</button>
+              <button type="button" onclick="deleteGraphEdge('${edge.id}')" class="riso-btn btn-sm btn-pink">刪除</button>
+            </div>
+          </div>
+        `;
+      });
+
+      svgLayer.innerHTML = svgHtml;
+      labelsLayer.innerHTML = labelsHtml;
+      listEl.innerHTML = listHtml || `<div style="font-size:12px; color:#64748B;">尚無關係連線，點擊上方「＋ 建立連線」即可新增。</div>`;
+
+      labelsLayer.querySelectorAll('.edge-label-pill').forEach(btn => {
+        const edgeId = btn.dataset.edgeId;
+        const triggerEdit = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+          openEdgeModal(edgeId);
+        };
+        btn.addEventListener('mousedown', (ev) => {
+          ev.stopPropagation();
+        }, true);
+        btn.addEventListener('click', triggerEdit, true);
+      });
+    }
+
+    window.openZoneModal = function(id = null) {
+      const ws = getActiveWs();
+      const modal = document.getElementById('zone-modal');
+      const titleEl = document.getElementById('zone-modal-title');
+      const idInput = document.getElementById('zone-id-input');
+      const nameInput = document.getElementById('zone-title-input');
+      const colorInput = document.getElementById('zone-color-input');
+
+      if (id) {
+        const z = ws.graph.zones.find(item => item.id === id);
+        if (!z) return;
+        titleEl.textContent = '編輯卷數區塊';
+        idInput.value = z.id;
+        nameInput.value = z.title;
+        colorInput.value = z.color || 'rgba(51, 136, 187, 0.10)';
+      } else {
+        titleEl.textContent = '新增卷數區塊';
+        idInput.value = '';
+        nameInput.value = '';
+        colorInput.value = 'rgba(51, 136, 187, 0.10)';
+      }
+      modal.classList.add('open');
+    };
+
+    window.deleteZone = function(id) {
+      openDialog({
+        title: '刪除卷數區塊',
+        message: '確定要刪除此區塊嗎？（區塊內的節點會保留在畫布上並自動重新排位）',
+        confirmText: '刪除',
+        onConfirm: () => {
+          const ws = getActiveWs();
+          ws.graph.zones = ws.graph.zones.filter(z => z.id !== id);
+          ws.graph.nodes.forEach(n => {
+            if (n.zoneId === id) n.zoneId = '';
+          });
+          autoLayoutGraph(ws, false);
+          renderGraphTab();
+          showToast('已刪除卷數區塊並自動重排');
+        }
+      });
+    };
+
+    function populateNodePresetDropdown(type) {
+      const ws = getActiveWs();
+      const wrap = document.getElementById('node-preset-wrap');
+      const select = document.getElementById('node-preset-select');
+      const labelInput = document.getElementById('node-label-input');
+      const subInput = document.getElementById('node-sub-input');
+
+      let items = [];
+      if (type === 'character') {
+        items = ws.characters.map(c => ({ id: c.id, label: c.name, sub: c.role || '' }));
+      } else if (type === 'event') {
+        items = getSortedTimelineEvents(ws).map(t => ({ id: t.id, label: t.title, sub: t.era || '' }));
+      } else if (type === 'series') {
+        items = ws.series.map(s => ({ id: s.id, label: s.title, sub: s.genre || '' }));
+      }
+
+      if (type === 'faction' || items.length === 0) {
+        wrap.style.display = 'none';
+        select.innerHTML = '';
+        return;
+      }
+
+      wrap.style.display = 'block';
+      select.innerHTML = `<option value="">-- 請選擇或下方手動輸入 --</option>` +
+        items.map(it => `<option value="${it.id}" data-label="${escapeHtml(it.label)}" data-sub="${escapeHtml(it.sub)}">${escapeHtml(it.label)}${it.sub ? '（' + escapeHtml(it.sub) + '）' : ''}</option>`).join('');
+
+      select.onchange = () => {
+        const opt = select.options[select.selectedIndex];
+        if (opt && opt.value) {
+          labelInput.value = opt.dataset.label || '';
+          subInput.value = opt.dataset.sub || '';
+        }
+      };
+    }
+
+    window.openNodeModal = function(nodeId = null) {
+      const ws = getActiveWs();
+      const modal = document.getElementById('node-modal');
+      const titleEl = document.getElementById('node-modal-title');
+      const idInput = document.getElementById('node-id-input');
+      const typeSelect = document.getElementById('node-type-select');
+      const labelInput = document.getElementById('node-label-input');
+      const zoneSelect = document.getElementById('node-zone-select');
+      const subInput = document.getElementById('node-sub-input');
+
+      zoneSelect.innerHTML = `<option value="">不指定區塊（自動排位）</option>` +
+        ws.graph.zones.map(z => `<option value="${z.id}">${escapeHtml(z.title)}</option>`).join('');
+
+      if (nodeId) {
+        const node = ws.graph.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        titleEl.textContent = '編輯關係圖節點';
+        idInput.value = node.id;
+        typeSelect.value = node.type || 'character';
+        populateNodePresetDropdown(typeSelect.value);
+        labelInput.value = node.label;
+        zoneSelect.value = node.zoneId || '';
+        subInput.value = node.sub || '';
+      } else {
+        titleEl.textContent = '新增關係圖節點';
+        idInput.value = '';
+        typeSelect.value = 'character';
+        populateNodePresetDropdown('character');
+        labelInput.value = '';
+        zoneSelect.value = ws.graph.zones[0] ? ws.graph.zones[0].id : '';
+        subInput.value = '';
+      }
+      modal.classList.add('open');
+    };
+
+    window.openEdgeModal = function(edgeId = null) {
+      const ws = getActiveWs();
+      if (!edgeId && ws.graph.nodes.length < 2) {
+        showToast('畫布上至少需要兩個節點才能建立連線');
+        return;
+      }
+
+      const modal = document.getElementById('edge-modal');
+      const titleEl = document.getElementById('edge-modal-title');
+      const idInput = document.getElementById('edge-id-input');
+      const labelInput = document.getElementById('edge-label-input');
+      const fromSel = document.getElementById('edge-from-select');
+      const toSel = document.getElementById('edge-to-select');
+      const colorSel = document.getElementById('edge-color-select');
+      const styleSel = document.getElementById('edge-style-select');
+      const delBtn = document.getElementById('edge-delete-btn');
+
+      const optsHtml = ws.graph.nodes.map(n => `<option value="${n.id}">${escapeHtml(n.label)}</option>`).join('');
+      fromSel.innerHTML = optsHtml;
+      toSel.innerHTML = optsHtml;
+
+      if (edgeId) {
+        const edge = ws.graph.edges.find(e => e.id === edgeId);
+        if (!edge) return;
+        selectedEdgeId = edge.id;
+        selectedNodeId = null;
+        titleEl.textContent = '修改關係詞語與連線';
+        idInput.value = edge.id;
+        labelInput.value = edge.label || '';
+        fromSel.value = edge.from;
+        toSel.value = edge.to;
+        colorSel.value = edge.color || '#1E293B';
+        styleSel.value = edge.style || 'solid';
+        delBtn.style.display = 'inline-flex';
+        delBtn.onclick = () => {
+          closeAllModals();
+          deleteGraphEdge(edge.id);
+        };
+      } else {
+        titleEl.textContent = '建立節點關係連線';
+        idInput.value = '';
+        labelInput.value = '';
+        if (ws.graph.nodes.length > 1) toSel.selectedIndex = 1;
+        colorSel.value = '#1E293B';
+        styleSel.value = 'solid';
+        delBtn.style.display = 'none';
+      }
+
+      modal.classList.add('open');
+      setTimeout(() => {
+        labelInput.focus();
+        labelInput.select();
+      }, 60);
+    };
+
+    window.deleteGraphEdge = function(edgeId) {
+      const ws = getActiveWs();
+      ws.graph.edges = ws.graph.edges.filter(e => e.id !== edgeId);
+      if (selectedEdgeId === edgeId) selectedEdgeId = null;
+      saveRootState();
+      renderGraphTab();
+      showToast('已刪除關係連線');
+    };
+
+    function deleteSelectedGraphNode() {
+      if (!selectedNodeId) return;
+      const ws = getActiveWs();
+      const target = ws.graph.nodes.find(n => n.id === selectedNodeId);
+      ws.graph.nodes = ws.graph.nodes.filter(n => n.id !== selectedNodeId);
+      ws.graph.edges = ws.graph.edges.filter(e => e.from !== selectedNodeId && e.to !== selectedNodeId);
+      selectedNodeId = null;
+      autoLayoutGraph(ws, false);
+      renderGraphTab();
+      showToast(target ? `已刪除節點「${target.label}」` : '已刪除節點');
+    }
+
+    /* 3. 上下兩欄式時間軸 */
+    function renderTimelineTab() {
+      const ws = getActiveWs();
+      const filterSel = document.getElementById('timeline-series-filter');
+      const currentFilter = filterSel.value || 'all';
+      const sortBtn = document.getElementById('toggle-timeline-sort-btn');
+      sortBtn.textContent = timelineSortOrder === 'asc' ? '排序：由舊到新' : '排序：由新到舊';
+
+      filterSel.innerHTML = `<option value="all">全部系列 / 分卷</option>` +
+        ws.series.map(s => `<option value="${s.id}" ${s.id === currentFilter ? 'selected' : ''}>${escapeHtml(s.title)}</option>`).join('');
+
+      const sortedAll = getSortedTimelineEvents(ws);
+      const list = currentFilter === 'all'
+        ? sortedAll
+        : sortedAll.filter(t => t.seriesId === currentFilter);
+
+      document.getElementById('timeline-count-badge').textContent = `共 ${list.length} 個時間點（已自動依時間排序）`;
+
+      if (list.length > 0 && !list.some(t => t.id === selectedTimelineId)) {
+        selectedTimelineId = list[0].id;
+      } else if (list.length === 0) {
+        selectedTimelineId = null;
+      }
+
+      const track = document.getElementById('timeline-axis-track');
+      let axisHtml = `<div class="timeline-axis-line"></div>`;
+
+      list.forEach(item => {
+        const isSel = item.id === selectedTimelineId;
+        axisHtml += `
+          <button type="button" class="axis-point-btn ${isSel ? 'selected' : ''}" onclick="selectTimelinePoint('${item.id}')">
+            <span class="axis-era-tag">${escapeHtml(item.era || '時間點')}</span>
+            <span class="axis-dot"></span>
+            <span class="axis-title-text">${escapeHtml(item.title)}</span>
+          </button>
+        `;
+      });
+
+      axisHtml += `
+        <button type="button" class="axis-add-node-btn" onclick="openTimelineModal()">
+          <span style="font-size:11px; font-weight:900; color:#475569;">加時間點</span>
+          <span class="axis-add-circle">
+            <svg class="icon-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </span>
+          <span style="font-size:11px; font-weight:800;">新增節點</span>
+        </button>
+      `;
+      track.innerHTML = axisHtml;
+
+      const lowerCard = document.getElementById('timeline-lower-detail-card');
+      const activeItem = list.find(t => t.id === selectedTimelineId);
+
+      if (!activeItem) {
+        lowerCard.innerHTML = `
+          <div style="text-align:center; padding:24px 12px;">
+            <div style="font-size:15px; font-weight:900; margin-bottom:6px;">尚未選擇或建立時間點</div>
+            <div style="font-size:13px; color:#64748B; margin-bottom:14px;">點擊上方數線的「新增節點」建立第一個時間線事件，系統會自動依時間排序。</div>
+            <button type="button" onclick="openTimelineModal()" class="riso-btn btn-blue">＋ 新增時間點</button>
+          </div>
+        `;
+        return;
+      }
+
+      const seriesObj = ws.series.find(s => s.id === activeItem.seriesId);
+      const checkedNames = (activeItem.characterIds || [])
+        .map(cid => ws.characters.find(c => c.id === cid))
+        .filter(Boolean)
+        .map(c => c.name);
+      const extraNames = activeItem.extraChars ? activeItem.extraChars.split(/[,，、\s]+/).filter(Boolean) : [];
+      const allRoles = [...checkedNames, ...extraNames];
+
+      lowerCard.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; border-bottom:2px dashed #CBD5E1; padding-bottom:14px; margin-bottom:14px;">
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+              <span style="padding:3px 10px; border:2px solid var(--ink-dark); border-radius:8px; background:var(--riso-yellow); font-size:12px; font-weight:900;">
+                ${escapeHtml(activeItem.era)}
+              </span>
+              ${seriesObj ? `<span style="padding:3px 10px; border:2px solid var(--ink-dark); border-radius:8px; background:var(--riso-blue); color:#fff; font-size:12px; font-weight:900;">${escapeHtml(seriesObj.title)}</span>` : ''}
+              ${activeItem.location ? `<span style="padding:3px 10px; border:1.5px solid var(--ink-dark); border-radius:8px; background:var(--bg-paper); font-size:12px; font-weight:800;">地點：${escapeHtml(activeItem.location)}</span>` : ''}
+            </div>
+            <h2 style="margin:0; font-size:20px; font-weight:900;">${escapeHtml(activeItem.title)}</h2>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="openTimelineModal('${activeItem.id}')" class="riso-btn btn-yellow">編輯此時間點</button>
+            <button type="button" onclick="deleteTimelineEvent('${activeItem.id}')" class="riso-btn btn-pink">刪除</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:12px; font-weight:900; color:#475569; margin-bottom:6px;">登場角色（來自人物小傳勾選與補充）：</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            ${allRoles.length > 0
+              ? allRoles.map(r => `<span style="padding:3px 10px; border:1.5px solid var(--ink-dark); border-radius:999px; background:#FCE7F3; font-size:12px; font-weight:800;">${escapeHtml(r)}</span>`).join('')
+              : `<span style="font-size:12px; color:#94A3B8;">未標記登場角色</span>`
+            }
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:900; color:#475569; margin-bottom:6px;">事件詳細經過與伏筆筆記：</div>
+          <div style="padding:14px; border:2px solid var(--ink-dark); border-radius:12px; background:var(--bg-paper); font-size:14px; line-height:1.7; white-space:pre-line;">
+            ${escapeHtml(activeItem.detail || '尚無詳細描述，點擊右上角「編輯此時間點」即可補充。')}
+          </div>
+        </div>
+      `;
+    }
+
+    window.selectTimelinePoint = function(id) {
+      selectedTimelineId = id;
+      renderTimelineTab();
+    };
+
+    window.openTimelineModal = function(id = null) {
+      const ws = getActiveWs();
+      const modal = document.getElementById('timeline-modal');
+      const titleEl = document.getElementById('timeline-modal-title');
+      const idInput = document.getElementById('timeline-id-input');
+      const eraInput = document.getElementById('timeline-era-input');
+      const seriesSel = document.getElementById('timeline-series-select');
+      const nameInput = document.getElementById('timeline-title-input');
+      const locInput = document.getElementById('timeline-location-input');
+      const cbContainer = document.getElementById('timeline-char-checkboxes');
+      const extraInput = document.getElementById('timeline-extra-chars-input');
+      const detailInput = document.getElementById('timeline-detail-input');
+
+      seriesSel.innerHTML = `<option value="">未指定分卷</option>` +
+        ws.series.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
+
+      let selectedCharIds = [];
+      if (id) {
+        const item = ws.timeline.find(t => t.id === id);
+        if (!item) return;
+        titleEl.textContent = '編輯時間線事件';
+        idInput.value = item.id;
+        eraInput.value = item.era || '';
+        seriesSel.value = item.seriesId || '';
+        nameInput.value = item.title || '';
+        locInput.value = item.location || '';
+        selectedCharIds = Array.isArray(item.characterIds) ? item.characterIds : [];
+        extraInput.value = item.extraChars || '';
+        detailInput.value = item.detail || '';
+      } else {
+        titleEl.textContent = '新增時間線事件';
+        idInput.value = '';
+        eraInput.value = '';
+        seriesSel.value = ws.series[0] ? ws.series[0].id : '';
+        nameInput.value = '';
+        locInput.value = '';
+        selectedCharIds = [];
+        extraInput.value = '';
+        detailInput.value = '';
+      }
+
+      if (ws.characters.length === 0) {
+        cbContainer.innerHTML = `<div style="grid-column:1/-1; font-size:12px; color:#64748B;">尚未建立人物小傳，可先到「人物小傳與 TMI」建檔後回來直接勾選。</div>`;
+      } else {
+        cbContainer.innerHTML = ws.characters.map(c => `
+          <label class="checkbox-item">
+            <input type="checkbox" name="timeline_char_cb" value="${c.id}" ${selectedCharIds.includes(c.id) ? 'checked' : ''} />
+            <span>${escapeHtml(c.name)}</span>
+          </label>
+        `).join('');
+      }
+
+      modal.classList.add('open');
+    };
+
+    window.deleteTimelineEvent = function(id) {
+      openDialog({
+        title: '刪除時間點',
+        message: '確定要刪除此時間線事件嗎？',
+        confirmText: '刪除',
+        onConfirm: () => {
+          const ws = getActiveWs();
+          ws.timeline = ws.timeline.filter(t => t.id !== id);
+          if (selectedTimelineId === id) selectedTimelineId = null;
+          saveRootState();
+          renderTimelineTab();
+          showToast('已刪除時間點');
+        }
+      });
+    };
+
+    /* 4. 人物小傳與 TMI 雞毛蒜皮小事 */
+    function renderCharactersTab() {
+      const ws = getActiveWs();
+      const grid = document.getElementById('characters-list-grid');
+      const kw = (document.getElementById('char-search-input').value || '').trim().toLowerCase();
+
+      const filtered = kw
+        ? ws.characters.filter(c =>
+            c.name.toLowerCase().includes(kw) ||
+            (c.role || '').toLowerCase().includes(kw) ||
+            (c.bio || '').toLowerCase().includes(kw) ||
+            (c.tmiList || []).some(t => t.toLowerCase().includes(kw))
+          )
+        : ws.characters;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="riso-card" style="grid-column:1/-1; padding:28px; text-align:center;">
+            <div style="font-size:15px; font-weight:900; margin-bottom:6px;">${kw ? '找不到符合關鍵字的角色或 TMI 小事' : '目前尚未建立人物小傳'}</div>
+            <div style="font-size:13px; color:#64748B; margin-bottom:14px;">建立角色後，於時間線新增事件時即可直接勾選角色，不需重複輸入。</div>
+            ${!kw ? `<button type="button" onclick="openCharModal()" class="riso-btn btn-mint">＋ 新增人物小傳</button>` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => {
+        const sObj = ws.series.find(s => s.id === c.seriesId);
+        const tmis = Array.isArray(c.tmiList) ? c.tmiList : [];
+        return `
+          <div class="riso-card" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; gap:14px;">
+              <div class="char-portrait-box ${c.imageData ? 'has-img' : ''}">
+                ${c.imageData
+                  ? `<img src="${c.imageData}" alt="${escapeHtml(c.name)}" />`
+                  : `<span>空白設定框</span><span style="font-size:10px; margin-top:4px;">400 × 500 px</span>`
+                }
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
+                  <h3 style="margin:0; font-size:18px; font-weight:900;">${escapeHtml(c.name)}</h3>
+                  <div style="display:flex; gap:4px; flex-shrink:0;">
+                    <button type="button" onclick="openCharModal('${c.id}')" class="riso-btn btn-sm">編輯</button>
+                    <button type="button" onclick="deleteCharacter('${c.id}')" class="riso-btn btn-sm btn-pink">刪除</button>
+                  </div>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+                  ${c.role ? `<span style="padding:2px 8px; border:1.5px solid var(--ink-dark); border-radius:6px; background:var(--riso-mint); color:#fff; font-size:11px; font-weight:800;">${escapeHtml(c.role)}</span>` : ''}
+                  ${sObj ? `<span style="padding:2px 8px; border:1.5px solid var(--ink-dark); border-radius:6px; background:var(--bg-paper); font-size:11px; font-weight:800;">${escapeHtml(sObj.title)}</span>` : ''}
+                </div>
+                <p style="margin:8px 0 0 0; font-size:13px; color:#475569; white-space:pre-line;">${escapeHtml(c.bio || '尚無人物小傳')}</p>
+              </div>
+            </div>
+
+            <div style="border-top:1.5px dashed #CBD5E1; padding-top:10px;">
+              <div style="font-size:11px; font-weight:900; color:#475569; margin-bottom:6px;">TMI 雞毛蒜皮小事（Too Much Information）：</div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                ${tmis.length > 0
+                  ? tmis.map(t => `<span class="tmi-chip">• ${escapeHtml(t)}</span>`).join('')
+                  : `<span style="font-size:12px; color:#94A3B8;">尚無 TMI 小事</span>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderModalTmiChips() {
+      const container = document.getElementById('char-tmi-tags-container');
+      if (tempCharTmiList.length === 0) {
+        container.innerHTML = `<span style="font-size:11px; color:#64748B;">尚未加入任何 TMI 小事</span>`;
+        return;
+      }
+      container.innerHTML = tempCharTmiList.map((txt, idx) => `
+        <span class="tmi-chip" style="background:#FFFFFF;">
+          <span>${escapeHtml(txt)}</span>
+          <button type="button" onclick="removeTempTmi(${idx})" style="border:none; background:none; color:#E84A7F; font-weight:900; cursor:pointer; padding:0 2px;">×</button>
+        </span>
+      `).join('');
+    }
+
+    window.removeTempTmi = function(idx) {
+      tempCharTmiList.splice(idx, 1);
+      renderModalTmiChips();
+    };
+
+    window.openCharModal = function(id = null) {
+      const ws = getActiveWs();
+      const modal = document.getElementById('char-modal');
+      const titleEl = document.getElementById('char-modal-title');
+      const idInput = document.getElementById('char-id-input');
+      const nameInput = document.getElementById('char-name-input');
+      const seriesSel = document.getElementById('char-series-select');
+      const roleInput = document.getElementById('char-role-input');
+      const bioInput = document.getElementById('char-bio-input');
+      const prevWrap = document.getElementById('char-img-preview-wrap');
+      const prevImg = document.getElementById('char-img-preview');
+      const rmImgBtn = document.getElementById('remove-char-img-btn');
+
+      seriesSel.innerHTML = `<option value="">跨卷 / 全系列通用</option>` +
+        ws.series.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
+
+      if (id) {
+        const c = ws.characters.find(item => item.id === id);
+        if (!c) return;
+        titleEl.textContent = '編輯人物小傳';
+        idInput.value = c.id;
+        nameInput.value = c.name;
+        seriesSel.value = c.seriesId || '';
+        roleInput.value = c.role || '';
+        bioInput.value = c.bio || '';
+        tempCharImgData = c.imageData || '';
+        tempCharTmiList = Array.isArray(c.tmiList) ? [...c.tmiList] : [];
+      } else {
+        titleEl.textContent = '新增人物小傳';
+        idInput.value = '';
+        nameInput.value = '';
+        seriesSel.value = '';
+        roleInput.value = '';
+        bioInput.value = '';
+        tempCharImgData = '';
+        tempCharTmiList = [];
+      }
+
+      if (tempCharImgData) {
+        prevWrap.style.display = 'block';
+        prevImg.src = tempCharImgData;
+        rmImgBtn.style.display = 'inline-flex';
+      } else {
+        prevWrap.style.display = 'none';
+        prevImg.src = '';
+        rmImgBtn.style.display = 'none';
+      }
+
+      renderModalTmiChips();
+      modal.classList.add('open');
+    };
+
+    window.deleteCharacter = function(id) {
+      openDialog({
+        title: '刪除人物小傳',
+        message: '確定要刪除此角色檔案嗎？',
+        confirmText: '刪除',
+        onConfirm: () => {
+          const ws = getActiveWs();
+          ws.characters = ws.characters.filter(c => c.id !== id);
+          saveRootState();
+          renderCharactersTab();
+          renderTimelineTab();
+          showToast('已刪除角色檔案');
+        }
+      });
+    };
+
+    /* 5. 小說場景整理 */
+    function renderScenesTab() {
+      const ws = getActiveWs();
+      const grid = document.getElementById('scenes-list-grid');
+      if (ws.scenes.length === 0) {
+        grid.innerHTML = `
+          <div class="riso-card" style="grid-column:1/-1; padding:28px; text-align:center;">
+            <div style="font-size:15px; font-weight:900; margin-bottom:6px;">目前尚未建立小說場景卡</div>
+            <div style="font-size:13px; color:#64748B; margin-bottom:14px;">點擊右上角「＋ 新增場景卡」記錄重要舞台與感官細節。</div>
+            <button type="button" onclick="openSceneModal()" class="riso-btn btn-blue">＋ 新增場景卡</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = ws.scenes.map(sc => {
+        const sObj = ws.series.find(s => s.id === sc.seriesId);
+        return `
+          <div class="riso-card" style="padding:16px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <h3 style="margin:0; font-size:17px; font-weight:900;">${escapeHtml(sc.name)}</h3>
+              <div style="display:flex; gap:4px;">
+                <button type="button" onclick="openSceneModal('${sc.id}')" class="riso-btn btn-sm">編輯</button>
+                <button type="button" onclick="deleteScene('${sc.id}')" class="riso-btn btn-sm btn-pink">刪除</button>
+              </div>
+            </div>
+            ${sObj ? `<div><span style="padding:2px 8px; border:1.5px solid var(--ink-dark); border-radius:6px; background:var(--bg-paper); font-size:11px; font-weight:800;">${escapeHtml(sObj.title)}</span></div>` : ''}
+            <div style="font-size:13px; color:#334155;"><strong>視覺氛圍：</strong>${escapeHtml(sc.visual || '未填寫')}</div>
+            <div style="font-size:13px; color:#334155;"><strong>感官細節：</strong>${escapeHtml(sc.sensory || '未填寫')}</div>
+            <div style="font-size:13px; color:var(--riso-pink); font-weight:700;"><strong>劇情伏筆：</strong>${escapeHtml(sc.plot || '未填寫')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.openSceneModal = function(id = null) {
+      const ws = getActiveWs();
+      const modal = document.getElementById('scene-modal');
+      const titleEl = document.getElementById('scene-modal-title');
+      const idInput = document.getElementById('scene-id-input');
+      const nameInput = document.getElementById('scene-name-input');
+      const seriesSel = document.getElementById('scene-series-select');
+      const visInput = document.getElementById('scene-visual-input');
+      const senInput = document.getElementById('scene-sensory-input');
+      const plotInput = document.getElementById('scene-plot-input');
+
+      seriesSel.innerHTML = `<option value="">未指定分卷</option>` +
+        ws.series.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
+
+      if (id) {
+        const sc = ws.scenes.find(item => item.id === id);
+        if (!sc) return;
+        titleEl.textContent = '編輯小說場景';
+        idInput.value = sc.id;
+        nameInput.value = sc.name;
+        seriesSel.value = sc.seriesId || '';
+        visInput.value = sc.visual || '';
+        senInput.value = sc.sensory || '';
+        plotInput.value = sc.plot || '';
+      } else {
+        titleEl.textContent = '新增小說場景';
+        idInput.value = '';
+        nameInput.value = '';
+        seriesSel.value = '';
+        visInput.value = '';
+        senInput.value = '';
+        plotInput.value = '';
+      }
+      modal.classList.add('open');
+    };
+
+    window.deleteScene = function(id) {
+      openDialog({
+        title: '刪除場景卡',
+        message: '確定要刪除此場景嗎？',
+        confirmText: '刪除',
+        onConfirm: () => {
+          const ws = getActiveWs();
+          ws.scenes = ws.scenes.filter(s => s.id !== id);
+          saveRootState();
+          renderScenesTab();
+          showToast('已刪除場景卡');
+        }
+      });
+    };
+
+    /* 6. 封面製作與提示詞生成器 */
+    function renderCoverTab() {
+      const ws = getActiveWs();
+      const c = ws.cover;
+      document.getElementById('cover-title-input').value = c.title || '';
+      document.getElementById('cover-subtitle-input').value = c.subtitle || '';
+      document.getElementById('cover-elements-input').value = c.elements || '';
+      document.getElementById('cover-text-color-select').value = c.textColor || '#1E293B';
+      document.getElementById('cover-text-pos-select').value = c.textPos || 'top';
+
+      const refWrap = document.getElementById('style-ref-preview-wrap');
+      const refImg = document.getElementById('style-ref-preview-img');
+      const rmRefBtn = document.getElementById('remove-style-ref-btn');
+
+      if (c.styleRefData) {
+        refWrap.style.display = 'block';
+        refImg.src = c.styleRefData;
+        rmRefBtn.style.display = 'inline-flex';
+      } else {
+        refWrap.style.display = 'none';
+        refImg.src = '';
+        rmRefBtn.style.display = 'none';
+      }
+
+      updateCoverPromptAndCanvas();
+    }
+
+    function updateCoverPromptAndCanvas() {
+      const ws = getActiveWs();
+      const c = ws.cover;
+      const title = c.title.trim() || '未命名小說';
+      const elements = c.elements.trim() || '具有故事氛圍的插畫場景';
+      const hasRef = Boolean(c.styleRefData);
+
+      const zhRef = hasRef ? '，搭配所附參考圖例的視覺風格進行繪製' : '';
+      const enRef = hasRef ? ', matching the visual style of the attached reference image' : '';
+
+      const promptText =
+        `【中文提示詞】\n小說封面插畫設計，主題為「${title}」，畫面元素包含：${elements}${zhRef}，直式 2:3 構圖，畫面預留清晰書名排版空間。\n\n` +
+        `【English Prompt】\nBook cover illustration for "${title}", featuring ${elements}${enRef}, vertical 2:3 composition, clean negative space reserved for title typography.`;
+
+      document.getElementById('cover-prompt-output').value = promptText;
+      drawCoverCanvas(800, 1200, document.getElementById('cover-preview-canvas'));
+    }
+
+    function drawCoverCanvas(targetW, targetH, canvasEl) {
+      const ws = getActiveWs();
+      const c = ws.cover;
+      const ctx = canvasEl.getContext('2d');
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const drawTypography = () => {
+        const title = c.title.trim() || '書名預覽';
+        const subtitle = c.subtitle.trim();
+        const color = c.textColor || '#1E293B';
+        const pos = c.textPos || 'top';
+
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.shadowColor = color === '#FFFFFF' ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.75)';
+        ctx.shadowBlur = Math.round(w * 0.02);
+
+        let yBase = Math.round(h * 0.16);
+        if (pos === 'center') yBase = Math.round(h * 0.48);
+        if (pos === 'bottom') yBase = Math.round(h * 0.80);
+
+        const titleSize = Math.round(w * 0.085);
+        ctx.font = `900 ${titleSize}px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+        ctx.fillText(title, w / 2, yBase, w * 0.86);
+
+        if (subtitle) {
+          const subSize = Math.round(w * 0.042);
+          ctx.font = `700 ${subSize}px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+          ctx.fillText(subtitle, w / 2, yBase + Math.round(titleSize * 0.85), w * 0.84);
+        }
+        ctx.restore();
+      };
+
+      if (c.bgData) {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = Math.max(w / img.width, h / img.height);
+          const nw = img.width * ratio;
+          const nh = img.height * ratio;
+          ctx.drawImage(img, (w - nw) / 2, (h - nh) / 2, nw, nh);
+          drawTypography();
+        };
+        img.src = c.bgData;
+      } else {
+        ctx.fillStyle = '#FAF7F0';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#1E293B';
+        ctx.lineWidth = Math.max(2, Math.round(w * 0.008));
+        ctx.strokeRect(w * 0.05, h * 0.04, w * 0.9, h * 0.92);
+        drawTypography();
+      }
+    }
+
+    /* ==========================================================================
+       事件監聽器初始化
+       ========================================================================== */
+    function initEvents() {
+      document.querySelectorAll('#main-nav .nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          document.querySelectorAll('#main-nav .nav-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.tab-section').forEach(sec => sec.classList.remove('active'));
+          document.getElementById('tab-' + currentTab).classList.add('active');
+          if (currentTab === 'graph') renderGraphTab();
+          if (currentTab === 'timeline') renderTimelineTab();
+        });
+      });
+
+      document.getElementById('brand-title-trigger').addEventListener('click', () => {
+        openDialog({
+          title: '編輯網站顯示名稱',
+          message: '請輸入你希望顯示在左上角的名稱：',
+          showInput: true,
+          defaultValue: rootState.brandName,
+          confirmText: '儲存名稱',
+          onConfirm: (val) => {
+            if (!val) return;
+            rootState.brandName = val;
+            saveRootState();
+            renderSidebarHeaderAndWorkspaces();
+            showToast('已更新網站名稱');
+          }
+        });
+      });
+
+      document.getElementById('avatar-trigger').addEventListener('click', () => {
+        document.getElementById('avatar-file-input').click();
+      });
+      document.getElementById('avatar-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 240, 240, (dataUrl) => {
+          rootState.avatarData = dataUrl;
+          saveRootState();
+          renderSidebarHeaderAndWorkspaces();
+          showToast('已更新個人頭像');
+        });
+        e.target.value = '';
+      });
+
+      document.getElementById('workspace-select').addEventListener('change', (e) => {
+        rootState.activeWorkspaceId = e.target.value;
+        selectedTimelineId = null;
+        selectedNodeId = null;
+        selectedEdgeId = null;
+        saveRootState();
+        renderAllTabs();
+        showToast(`已切換至「${getActiveWs().name}」`);
+      });
+
+      document.getElementById('edit-universe-tag-btn').addEventListener('click', () => {
+        const ws = getActiveWs();
+        openDialog({
+          title: '設定世界觀 / 姊妹作群組標籤',
+          message: '輸入群組名稱（例如：台式奇幻宇宙、都會怪談系列），方便標記互為姊妹作的獨立檔案庫：',
+          showInput: true,
+          defaultValue: ws.universeTag || '',
+          confirmText: '儲存群組',
+          onConfirm: (val) => {
+            ws.universeTag = val;
+            saveRootState();
+            renderSidebarHeaderAndWorkspaces();
+            showToast(val ? `已設定姊妹作群組「${val}」` : '已清除群組標籤');
+          }
+        });
+      });
+
+      document.getElementById('new-workspace-btn').addEventListener('click', () => {
+        openDialog({
+          title: '新建獨立作品檔案庫',
+          message: '請輸入新作品名稱（獨立世界觀可另建新檔案庫；同世界觀姊妹作建議在同檔案庫內新增分卷）：',
+          showInput: true,
+          defaultValue: '',
+          confirmText: '建立獨立檔案',
+          onConfirm: (val) => {
+            if (!val) {
+              showToast('請輸入作品名稱');
+              return;
+            }
+            const newWs = createEmptyWorkspace('ws_' + Date.now(), val);
+            rootState.workspaces.push(newWs);
+            rootState.activeWorkspaceId = newWs.id;
+            selectedTimelineId = null;
+            selectedNodeId = null;
+            selectedEdgeId = null;
+            saveRootState();
+            renderAllTabs();
+            showToast(`已建立獨立檔案庫「${val}」`);
+          }
+        });
+      });
+
+      document.getElementById('rename-workspace-btn').addEventListener('click', () => {
+        const ws = getActiveWs();
+        openDialog({
+          title: '重新命名目前檔案庫',
+          message: '修改此獨立作品檔案庫的名稱：',
+          showInput: true,
+          defaultValue: ws.name,
+          confirmText: '儲存',
+          onConfirm: (val) => {
+            if (!val) return;
+            ws.name = val;
+            saveRootState();
+            renderSidebarHeaderAndWorkspaces();
+            showToast('已更新檔案庫名稱');
+          }
+        });
+      });
+
+      document.getElementById('delete-workspace-btn').addEventListener('click', () => {
+        if (rootState.workspaces.length <= 1) {
+          showToast('至少需保留一份檔案庫；若要清空請按下方「完全清空所有資料」');
+          return;
+        }
+        const ws = getActiveWs();
+        openDialog({
+          title: '刪除目前獨立檔案庫',
+          message: `確定要刪除「${ws.name}」及其中的所有時間線、關係圖與角色設定嗎？`,
+          confirmText: '確定刪除',
+          onConfirm: () => {
+            rootState.workspaces = rootState.workspaces.filter(w => w.id !== ws.id);
+            rootState.activeWorkspaceId = rootState.workspaces[0].id;
+            saveRootState();
+            renderAllTabs();
+            showToast('已刪除此獨立檔案庫');
+          }
+        });
+      });
+
+      document.getElementById('clear-all-data-btn').addEventListener('click', () => {
+        openDialog({
+          title: '完全清空所有資料',
+          message: '確定要徹底清空所有檔案庫、角色、時間線與設定，恢復為完全空白狀態嗎？（建議先按「匯出備份」保存你的資料）',
+          confirmText: '徹底清空',
+          onConfirm: () => {
+            localStorage.removeItem(STORAGE_KEY);
+            const blankWs = createEmptyWorkspace('ws_' + Date.now(), '未命名作品');
+            rootState = {
+              brandName: '烤地瓜個人使用',
+              avatarData: '',
+              activeWorkspaceId: blankWs.id,
+              workspaces: [blankWs]
+            };
+            selectedTimelineId = null;
+            selectedNodeId = null;
+            selectedEdgeId = null;
+            saveRootState();
+            renderAllTabs();
+            showToast('已完全清空所有資料，現在是全新空白狀態');
+          }
+        });
+      });
+
+      document.getElementById('export-json-btn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(rootState, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sweet_potato_novel_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已匯出 JSON 備份檔');
+      });
+
+      document.getElementById('import-json-btn').addEventListener('click', () => {
+        document.getElementById('import-json-input').click();
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (imported && Array.isArray(imported.workspaces) && imported.workspaces.length > 0) {
+              rootState = imported;
+              saveRootState();
+              renderAllTabs();
+              showToast('已成功匯入還原備份資料');
+            } else {
+              showToast('備份檔案格式不正確');
+            }
+          } catch (err) {
+            showToast('讀取 JSON 檔案失敗');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.querySelectorAll('.close-modal-btn').forEach(btn => {
+        btn.addEventListener('click', closeAllModals);
+      });
+
+      // 1. 系列表單與聚焦篩選
+      document.getElementById('series-focus-filter').addEventListener('change', renderSeriesTab);
+      document.getElementById('open-series-modal-btn').addEventListener('click', () => openSeriesModal());
+      document.getElementById('series-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ws = getActiveWs();
+        const id = document.getElementById('series-id-input').value;
+        const title = document.getElementById('series-title-input').value.trim();
+        const genre = document.getElementById('series-genre-input').value.trim();
+        const summary = document.getElementById('series-summary-input').value.trim();
+        if (!title) return;
+
+        if (id) {
+          const item = ws.series.find(s => s.id === id);
+          if (item) {
+            item.title = title;
+            item.genre = genre;
+            item.summary = summary;
+          }
+        } else {
+          ws.series.push({ id: 'ser_' + Date.now(), title, genre, summary });
+        }
+        saveRootState();
+        closeAllModals();
+        renderAllTabs();
+        showToast('已儲存系列 / 分卷');
+      });
+
+      // 2. 關係圖按鈕與表單
+      document.getElementById('auto-layout-graph-btn').addEventListener('click', () => {
+        const ws = getActiveWs();
+        autoLayoutGraph(ws, true);
+        renderGraphTab();
+      });
+
+      document.getElementById('open-zone-modal-btn').addEventListener('click', () => openZoneModal());
+      document.getElementById('open-zone-modal-btn-2').addEventListener('click', () => openZoneModal());
+      document.getElementById('zone-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ws = getActiveWs();
+        const id = document.getElementById('zone-id-input').value;
+        const title = document.getElementById('zone-title-input').value.trim();
+        const color = document.getElementById('zone-color-input').value;
+        if (!title) return;
+
+        if (id) {
+          const z = ws.graph.zones.find(item => item.id === id);
+          if (z) {
+            z.title = title;
+            z.color = color;
+          }
+        } else {
+          ws.graph.zones.push({
+            id: 'zone_' + Date.now(),
+            title,
+            color,
+            x: 24,
+            y: 24,
+            w: 410,
+            h: 720
+          });
+        }
+        autoLayoutGraph(ws, false);
+        closeAllModals();
+        renderGraphTab();
+        showToast('已儲存卷數區塊並自動延展排版');
+      });
+
+      document.getElementById('open-node-modal-btn').addEventListener('click', () => openNodeModal());
+      document.getElementById('node-type-select').addEventListener('change', (e) => {
+        populateNodePresetDropdown(e.target.value);
+      });
+
+      document.getElementById('node-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ws = getActiveWs();
+        const id = document.getElementById('node-id-input').value;
+        const type = document.getElementById('node-type-select').value;
+        const label = document.getElementById('node-label-input').value.trim();
+        const zoneId = document.getElementById('node-zone-select').value;
+        const sub = document.getElementById('node-sub-input').value.trim();
+        if (!label) return;
+
+        if (id) {
+          const node = ws.graph.nodes.find(n => n.id === id);
+          if (node) {
+            node.type = type;
+            node.label = label;
+            node.zoneId = zoneId;
+            node.sub = sub;
+          }
+        } else {
+          const newId = 'node_' + Date.now();
+          ws.graph.nodes.push({ id: newId, type, label, zoneId, sub, x: 40, y: 66 });
+          selectedNodeId = newId;
+        }
+        autoLayoutGraph(ws, false);
+        closeAllModals();
+        renderGraphTab();
+        showToast('已儲存節點並自動防遮擋排位');
+      });
+
+      document.getElementById('open-edge-modal-btn').addEventListener('click', () => openEdgeModal());
+      document.getElementById('edge-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ws = getActiveWs();
+        const id = document.getElementById('edge-id-input').value;
+        const label = document.getElementById('edge-label-input').value.trim();
+        const from = document.getElementById('edge-from-select').value;
+        const to = document.getElementById('edge-to-select').value;
+        const color = document.getElementById('edge-color-select').value;
+        const style = document.getElementById('edge-style-select').value;
+
+        if (!label) return;
+        if (from === to) {
+          showToast('起點與終點不能是同一個節點');
+          return;
+        }
+
+        if (id) {
+          const edge = ws.graph.edges.find(item => item.id === id);
+          if (edge) Object.assign(edge, { label, from, to, color, style });
+          selectedEdgeId = id;
+        } else {
+          const newId = 'edge_' + Date.now();
+          ws.graph.edges.push({ id: newId, label, from, to, color, style });
+          selectedEdgeId = newId;
+        }
+        saveRootState();
+        closeAllModals();
+        renderGraphTab();
+        showToast(`已儲存關係詞語「${label}」`);
+      });
+
+      document.getElementById('edit-selected-node-btn').addEventListener('click', () => {
+        if (selectedNodeId) openNodeModal(selectedNodeId);
+      });
+      document.getElementById('delete-selected-node-btn').addEventListener('click', deleteSelectedGraphNode);
+
+      document.getElementById('clear-graph-btn').addEventListener('click', () => {
+        openDialog({
+          title: '清空關係圖畫布',
+          message: '確定要清空目前檔案庫畫布上的所有節點與連線嗎？',
+          confirmText: '清空畫布',
+          onConfirm: () => {
+            const ws = getActiveWs();
+            ws.graph.nodes = [];
+            ws.graph.edges = [];
+            selectedNodeId = null;
+            selectedEdgeId = null;
+            saveRootState();
+            renderGraphTab();
+            showToast('已清空關係圖畫布');
+          }
+        });
+      });
+
+      document.getElementById('graph-wrapper').addEventListener('mousedown', (e) => {
+        if (e.target.closest('.graph-node-item') || e.target.closest('.edge-label-pill')) return;
+        if (selectedNodeId || selectedEdgeId) {
+          selectedNodeId = null;
+          selectedEdgeId = null;
+          renderGraphTab();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (currentTab === 'graph' && (e.key === 'Delete' || e.key === 'Backspace')) {
+          const tag = document.activeElement.tagName;
+          if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+            if (selectedNodeId) {
+              e.preventDefault();
+              deleteSelectedGraphNode();
+            }
+          }
+        }
+      });
+
+      const applyZoom = () => {
+        document.getElementById('graph-world').style.transform = `scale(${graphZoom})`;
+        document.getElementById('zoom-level-text').textContent = `${Math.round(graphZoom * 100)}%`;
+      };
+      document.getElementById('zoom-in-btn').addEventListener('click', () => {
+        graphZoom = Math.min(1.5, +(graphZoom + 0.1).toFixed(1));
+        applyZoom();
+      });
+      document.getElementById('zoom-out-btn').addEventListener('click', () => {
+        graphZoom = Math.max(0.5, +(graphZoom - 0.1).toFixed(1));
+        applyZoom();
+      });
+      document.getElementById('zoom-reset-btn').addEventListener('click', () => {
+        graphZoom = 1;
+        applyZoom();
+      });
+
+      // 3. 時間線排序切換與事件表單
+      document.getElementById('toggle-timeline-sort-btn').addEventListener('click', () => {
+        timelineSortOrder = timelineSortOrder === 'asc' ? 'desc' : 'asc';
+        renderTimelineTab();
+        showToast(timelineSortOrder === 'asc' ? '時間數線已依「由舊到新」排序' : '時間數線已依「由新到舊」排序');
+      });
+
+      document.getElementById('open-timeline-modal-btn').addEventListener('click', () => openTimelineModal());
+      document.getElementById('timeline-series-filter').addEventListener('change', renderTimelineTab);
+      document.getElementById('timeline-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ws = getActiveWs();
+        const id = document.getElementById('timeline-id-input').value;
+        const era = document.getElementById('timeline-era-input').value.trim();
+        const seriesId = document.getElementById('timeline-series-select').value;
+        const title = document.getElementById('timeline-title-input').value.trim();
+        const location = document.getElementById('timeline-location-input').value.trim();
+        const extraChars = document.getElementById('timeline-extra-chars-input').value.trim();
+        const detail = document.getElementById('timeline-detail-input').value.trim();
+        const characterIds = Array.from(document.querySelectorAll('input[name="timeline_char_cb"]:checked')).map(cb => cb.value);
+
+        if (!era || !title) return;
+
+        if (id) {
+          const item = ws.timeline.find(t => t.id === id);
+          if (item) Object.assign(item, { era, seriesId, title, location, characterIds, extraChars, detail });
+          selectedTimelineId = id;
+        } else {
+          const newId = 'ev_' + Date.now();
+          ws.timeline.push({ id: newId, era, seriesId, title, location, characterIds, extraChars, detail });
+          selectedTimelineId = newId;
+        }
+        saveRootState();
+        closeAllModals();
+        renderAllTabs();
+        showToast('已儲存時間點並自動依時間排序');
+      });
+
+      // 4. 人物小傳與 TMI 小事表單
+      document.getElementById('open-char-modal-btn').addEventListener('click', () => openCharModal());
+      document.getElementById('char-search-input').addEventListener('input', renderCharactersTab);
+
+      document.getElementById('upload-char-img-btn').addEventListener('click', () => {
+        document.getElementById('char-img-file-input').click();
+      });
+      document.getElementById('char-img-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 400, 500, (dataUrl) => {
+          tempCharImgData = dataUrl;
+          document.getElementById('char-img-preview-wrap').style.display = 'block';
+          document.getElementById('char-img-preview').src = dataUrl;
+          document.getElementById('remove-char-img-btn').style.display = 'inline-flex';
+        });
+        e.target.value = '';
+      });
+      document.getElementById('remove-char-img-btn').addEventListener('click', () => {
+        tempCharImgData = '';
+        document.getElementById('char-img-preview-wrap').style.display = 'none';
+        document.getElementById('char-img-preview').src = '';
+        document.getElementById('remove-char-img-btn').style.display = 'none';
+      });
+
+      const addTmiAction = () => {
+        const input = document.getElementById('char-tmi-new-input');
+        const val = input.value.trim();
+        if (!val) return;
+        tempCharTmiList.push(val);
+        input.value = '';
+        renderModalTmiChips();
+      };
+      document.getElementById('add-char-tmi-btn').addEventListener('click', addTmiAction);
+      document.getElementById('char-tmi-new-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addTmiAction();
+        }
+      });
+
+      document.getElementById('char-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ws = getActiveWs();
+        const id = document.getElementById('char-id-input').value;
+        const name = document.getElementById('char-name-input').value.trim();
+        const seriesId = document.getElementById('char-series-select').value;
+        const role = document.getElementById('char-role-input').value.trim();
+        const bio = document.getElementById('char-bio-input').value.trim();
+        if (!name) return;
+
+        const pendingTmi = document.getElementById('char-tmi-new-input').value.trim();
+        if (pendingTmi) tempCharTmiList.push(pendingTmi);
+
+        if (id) {
+          const c = ws.characters.find(item => item.id === id);
+          if (c) {
+            c.name = name;
+            c.seriesId = seriesId;
+            c.role = role;
+            c.bio = bio;
+            c.imageData = tempCharImgData;
+            c.tmiList = [...tempCharTmiList];
+          }
+        } else {
+          ws.characters.push({
+            id: 'char_' + Date.now(),
+            name,
+            seriesId,
+            role,
+            bio,
+            imageData: tempCharImgData,
+            tmiList: [...tempCharTmiList]
+          });
+        }
+        saveRootState();
+        closeAllModals();
+        renderAllTabs();
+        showToast('已儲存人物小傳');
+      });
+
+      // 5. 場景表單
+      document.getElementById('open-scene-modal-btn').addEventListener('click', () => openSceneModal());
+      document.getElementById('scene-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ws = getActiveWs();
+        const id = document.getElementById('scene-id-input').value;
+        const name = document.getElementById('scene-name-input').value.trim();
+        const seriesId = document.getElementById('scene-series-select').value;
+        const visual = document.getElementById('scene-visual-input').value.trim();
+        const sensory = document.getElementById('scene-sensory-input').value.trim();
+        const plot = document.getElementById('scene-plot-input').value.trim();
+        if (!name) return;
+
+        if (id) {
+          const sc = ws.scenes.find(item => item.id === id);
+          if (sc) Object.assign(sc, { name, seriesId, visual, sensory, plot });
+        } else {
+          ws.scenes.push({ id: 'sc_' + Date.now(), name, seriesId, visual, sensory, plot });
+        }
+        saveRootState();
+        closeAllModals();
+        renderAllTabs();
+        showToast('已儲存小說場景');
+      });
+
+      // 6. 封面室輸入與圖片上傳
+      const syncCoverField = (field, value) => {
+        const ws = getActiveWs();
+        ws.cover[field] = value;
+        saveRootState();
+        updateCoverPromptAndCanvas();
+      };
+
+      document.getElementById('cover-title-input').addEventListener('input', (e) => syncCoverField('title', e.target.value));
+      document.getElementById('cover-subtitle-input').addEventListener('input', (e) => syncCoverField('subtitle', e.target.value));
+      document.getElementById('cover-elements-input').addEventListener('input', (e) => syncCoverField('elements', e.target.value));
+      document.getElementById('cover-text-color-select').addEventListener('change', (e) => syncCoverField('textColor', e.target.value));
+      document.getElementById('cover-text-pos-select').addEventListener('change', (e) => syncCoverField('textPos', e.target.value));
+
+      document.getElementById('upload-style-ref-btn').addEventListener('click', () => {
+        document.getElementById('style-ref-file-input').click();
+      });
+      document.getElementById('style-ref-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 480, 640, (dataUrl) => {
+          const ws = getActiveWs();
+          ws.cover.styleRefData = dataUrl;
+          saveRootState();
+          renderCoverTab();
+          showToast('已載入風格參考圖例');
+        });
+        e.target.value = '';
+      });
+      document.getElementById('remove-style-ref-btn').addEventListener('click', () => {
+        const ws = getActiveWs();
+        ws.cover.styleRefData = '';
+        saveRootState();
+        renderCoverTab();
+        showToast('已移除風格參考圖例');
+      });
+
+      document.getElementById('upload-cover-bg-btn').addEventListener('click', () => {
+        document.getElementById('cover-bg-file-input').click();
+      });
+      document.getElementById('cover-bg-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 800, 1200, (dataUrl) => {
+          const ws = getActiveWs();
+          ws.cover.bgData = dataUrl;
+          saveRootState();
+          updateCoverPromptAndCanvas();
+          showToast('已載入封面底圖');
+        });
+        e.target.value = '';
+      });
+      document.getElementById('clear-cover-bg-btn').addEventListener('click', () => {
+        const ws = getActiveWs();
+        ws.cover.bgData = '';
+        saveRootState();
+        updateCoverPromptAndCanvas();
+        showToast('已清除封面底圖');
+      });
+
+      document.getElementById('copy-prompt-btn').addEventListener('click', () => {
+        const textarea = document.getElementById('cover-prompt-output');
+        textarea.select();
+        document.execCommand('copy');
+        showToast('已複製中英雙語 AI 提示詞');
+      });
+
+      document.getElementById('download-cover-png-btn').addEventListener('click', () => {
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = 800;
+        exportCanvas.height = 1200;
+        const ws = getActiveWs();
+        const c = ws.cover;
+
+        const triggerDownload = () => {
+          const link = document.createElement('a');
+          link.download = `${(c.title || 'cover').trim()}.png`;
+          link.href = exportCanvas.toDataURL('image/png');
+          link.click();
+          showToast('已匯出 800 × 1200 px 封面 PNG');
+        };
+
+        if (c.bgData) {
+          const img = new Image();
+          img.onload = () => {
+            const ctx = exportCanvas.getContext('2d');
+            const ratio = Math.max(800 / img.width, 1200 / img.height);
+            const nw = img.width * ratio;
+            const nh = img.height * ratio;
+            ctx.drawImage(img, (800 - nw) / 2, (1200 - nh) / 2, nw, nh);
+
+            const title = c.title.trim() || '書名預覽';
+            const subtitle = c.subtitle.trim();
+            const color = c.textColor || '#1E293B';
+            const pos = c.textPos || 'top';
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.shadowColor = color === '#FFFFFF' ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.75)';
+            ctx.shadowBlur = 16;
+            let yBase = 192;
+            if (pos === 'center') yBase = 576;
+            if (pos === 'bottom') yBase = 960;
+            ctx.font = '900 68px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+            ctx.fillText(title, 400, yBase, 688);
+            if (subtitle) {
+              ctx.font = '700 34px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+              ctx.fillText(subtitle, 400, yBase + 58, 672);
+            }
+            ctx.restore();
+            triggerDownload();
+          };
+          img.src = c.bgData;
+        } else {
+          drawCoverCanvas(800, 1200, exportCanvas);
+          triggerDownload();
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadRootState();
+      initEvents();
+      renderAllTabs();
+    });
+  </script>
+</body>
+</html>
