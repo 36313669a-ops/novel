@@ -601,18 +601,12 @@
       window.addEventListener("error", e => showError(e.message || "未知錯誤"));
       window.addEventListener("unhandledrejection", e => showError(String(e.reason || "Promise 錯誤")));
 
-      const STORAGE_KEY = "sweet_potato_novel_organizer_v5";
+      const STORAGE_KEY = "sweet_potato_novel_organizer_v6";
       const LIFELINE_COLORS = ["#D94E7A", "#23649E", "#2F7D63", "#D99B26", "#6A4C93"];
 
       const DEFAULT_AVATAR_SVG =
         "data:image/svg+xml;utf8," +
-        encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-          <rect width="120" height="120" fill="#F3E5CE"/>
-          <ellipse cx="60" cy="64" rx="34" ry="42" fill="#B85D3B" stroke="#181B20" stroke-width="5"/>
-          <circle cx="48" cy="56" r="4" fill="#181B20"/>
-          <circle cx="72" cy="56" r="4" fill="#181B20"/>
-          <path d="M52 72 Q60 79 68 72" fill="none" stroke="#181B20" stroke-width="4" stroke-linecap="round"/>
-        </svg>`);
+        encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#F3E5CE"/><ellipse cx="60" cy="64" rx="34" ry="42" fill="#B85D3B" stroke="#181B20" stroke-width="5"/><circle cx="48" cy="56" r="4" fill="#181B20"/><circle cx="72" cy="56" r="4" fill="#181B20"/><path d="M52 72 Q60 79 68 72" fill="none" stroke="#181B20" stroke-width="4" stroke-linecap="round"/></svg>');
 
       function createBlankWorkspace(name = "空白作品", sisterGroup = "") {
         return {
@@ -689,7 +683,6 @@
       function getActiveWs() {
         return state.workspaces.find(w => w.id === state.activeWsId) || state.workspaces[0];
       }
-
       window.getActiveWs = getActiveWs;
 
       function parseDateParts(str = "") {
@@ -1200,7 +1193,15 @@
       }
       window.closeModal = () => document.getElementById("modal-backdrop").classList.remove("open");
       function kindLabel(t) { return ({ character: "角色", series: "小說系列", event: "事件", faction: "勢力／伏筆" })[t] || "角色"; }
-      function escapeHtml(s = "") { return String(s).replace(/[&<>"']/g, m => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m])); }
+      function escapeHtml(s = "") {
+        return String(s).replace(/[&<>"']/g, m => ({
+          "&": "&",
+          "<": "<",
+          ">": ">",
+          '"': """,
+          "'": "'"
+        }[m]));
+      }
 
       document.getElementById("brand-title").oninput = e => { state.brandTitle = e.target.value; saveState(); };
       document.getElementById("avatar-box").onclick = () => document.getElementById("avatar-input").click();
