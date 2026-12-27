@@ -601,7 +601,7 @@
       window.addEventListener("error", e => showError(e.message || "未知錯誤"));
       window.addEventListener("unhandledrejection", e => showError(String(e.reason || "Promise 錯誤")));
 
-      const STORAGE_KEY = "sweet_potato_novel_organizer_v7";
+      const STORAGE_KEY = "sweet_potato_novel_organizer_v8";
       const LIFELINE_COLORS = ["#D94E7A", "#23649E", "#2F7D63", "#D99B26", "#6A4C93"];
 
       const DEFAULT_AVATAR_SVG =
@@ -1202,13 +1202,14 @@
       window.closeModal = () => document.getElementById("modal-backdrop").classList.remove("open");
       function kindLabel(t) { return ({ character: "角色", series: "小說系列", event: "事件", faction: "勢力／伏筆" })[t] || "角色"; }
       function escapeHtml(s = "") {
-        return String(s).replace(/[&<>"']/g, m => ({
-          "&": "&",
-          "<": "<",
-          ">": ">",
-          '"': """,
-          "'": "'"
-        }[m]));
+        const map = {
+          "&": "\x26amp;",
+          "<": "\x26lt;",
+          ">": "\x26gt;",
+          '"': "\x26quot;",
+          "'": "\x26#39;"
+        };
+        return String(s).replace(/[&<>"']/g, m => map[m]);
       }
 
       document.getElementById("brand-title").oninput = e => { state.brandTitle = e.target.value; saveState(); };
